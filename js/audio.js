@@ -31,8 +31,10 @@ const Sound = (() => {
     if (loadPromise) return loadPromise;
     const c = getCtx();
     if (!c) return (loadPromise = Promise.resolve(0));
-    const keys = Object.keys(V.clips);
-    loadPromise = Promise.all(keys.map(async (key) => {
+    // 只攞 audio/index.json 列咗嘅錄音（冇清單 = 冇錄音）。以前逐個 key 試，幾百個 404 會撞 GitHub Pages rate limit
+    loadPromise = fetch(V.audioDir + 'index.json', { cache: 'no-cache' })
+      .then((r) => (r.ok ? r.json() : []), () => [])
+      .then((list) => Promise.all((Array.isArray(list) ? list : []).filter((k) => V.clips[k]).map(async (key) => {
       try {
         const res = await fetch(V.audioDir + key + V.ext, { cache: 'no-cache' });
         if (!res.ok) return;
@@ -40,7 +42,7 @@ const Sound = (() => {
         if (!data.byteLength) return;
         buffers[key] = await new Promise((ok, bad) => c.decodeAudioData(data, ok, bad));
       } catch (e) { /* 冇檔或者 decode 失敗 → 用 TTS */ }
-    })).then(() => Object.keys(buffers).length);
+    }))).then(() => Object.keys(buffers).length);
     return loadPromise;
   }
 

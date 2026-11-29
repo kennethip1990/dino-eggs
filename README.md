@@ -77,6 +77,7 @@ manifest.webmanifest    加入主畫面 / 安裝 app
 icons/                  App icon
 audio/                  錄音檔（初時係空，見下面清單）
 tools/list-recordings.js  由 voices.js 印出錄音清單
+tools/audio-index.js    掃 audio/*.mp3 寫 audio/index.json（加 / 刪錄音之後要行）
 ```
 
 ---
@@ -432,7 +433,7 @@ python -m http.server 8765
 4. 等 1–2 分鐘，網址會係 `https://<你嘅username>.github.io/dino-eggs/`
 
 ### 更新（例如加咗錄音）
-1. 將 mp3 放入 `audio/`
+1. 將 mp3 放入 `audio/`，再行 `node tools/audio-index.js`（更新 `audio/index.json`；**唔行 = app 唔會播新錄音**）
 2. **將 `js/version.js` 個數字 +1**（例如 `'1'` → `'2'`）← 唔改嘅話 tablet 會一直用舊 cache
 3. ```bash
    git add -A
@@ -1703,7 +1704,7 @@ python -m http.server 8765
 
 ## 技術備註
 - **聲音 queue**：所有語音同一條 queue，一段播完先播下一段；廣東話同英文之間停 300ms（`voices.js` 嘅 `gapMs`）
-- **錄音優先**：開機會 fetch `audio/<key>.mp3` 並用 Web Audio decode；冇檔或者 decode 失敗就用 Web Speech（`zh-HK` / `en-GB`）。冇錄音嗰陣 console 會見到 404，屬正常
+- **錄音優先**：開機會 fetch `audio/<key>.mp3` 並用 Web Audio decode；冇檔或者 decode 失敗就用 Web Speech（`zh-HK` / `en-GB`）。app 只會攞 `audio/index.json` 列咗嘅檔（`node tools/audio-index.js` 生成），唔再逐個 key 試 —— 以前每次開 app 幾百個 404，撞過 GitHub Pages rate limit（2026-11-29）
 - **解鎖**：▶ 掣嘅 tap 會同時 resume AudioContext、播一段無聲 buffer、講一句無聲 TTS
 - **音效**：用 Web Audio 即場合成，好輕柔，唔使檔案
 - **離線**：`sw.js` cache-first；install 嗰陣會 cache 晒核心檔同所有已存在嘅錄音

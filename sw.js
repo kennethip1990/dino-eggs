@@ -11,7 +11,7 @@ const CORE = [
   'js/jedi-art.js', 'js/jedi.js',
   'js/mecha-art.js', 'js/mecha.js',
   'js/robo-art.js', 'js/robo.js', 'js/light-art.js', 'js/light.js', 'js/time-art.js', 'js/time.js', 'js/mon-art.js', 'js/mon.js',
-  'fossil.html', 'css/fossil.css', 'js/fossil.js', 'js/skull.js', 'vendor/three.module.min.js',
+  'fossil.html', 'css/fossil.css', 'js/fossil.js', 'js/skull.js', 'vendor/three.module.min.js', 'audio/index.json',
   'js/endings-art.js', 'js/rewards.js', 'js/boss.js', 'js/game.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'
 ];
@@ -21,8 +21,9 @@ self.addEventListener('install', (e) => {
     const cache = await caches.open(CACHE);
     await cache.addAll(CORE);
     // 錄音：有就 cache，冇就算（之後用內置語音）
-    const keys = Object.keys(self.VOICES.clips);
-    await Promise.all(keys.map(async (k) => {
+    let keys = [];
+    try { const r = await fetch(self.VOICES.audioDir + 'index.json', { cache: 'no-cache' }); if (r.ok) keys = await r.json(); } catch (err) {}
+    await Promise.all((Array.isArray(keys) ? keys : []).filter((k) => self.VOICES.clips[k]).map(async (k) => {
       try {
         const url = self.VOICES.audioDir + k + self.VOICES.ext;
         const res = await fetch(url, { cache: 'no-cache' });
@@ -54,8 +55,9 @@ self.addEventListener('fetch', (e) => {
     }
     try {
       const res = await fetch(req, isAudio ? undefined : { cache: 'no-cache' });
-      if (res.ok) cache.put(req, res.clone());
-      return res;
+      if (res.ok) { cache.put(req, res.clone()); return res; }
+      // 伺服器出錯（例如 429 rate limit）→ 有 cache 就用 cache
+      return (await cache.match(req, { ignoreSearch: true })) || res;
     } catch (err) {
       const hit = await cache.match(req, { ignoreSearch: true });
       if (hit) return hit;
