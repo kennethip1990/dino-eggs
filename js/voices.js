@@ -564,6 +564,31 @@
   clips.fs_walk    = { lang: 'yue', text: '撳個島，叫佢行過去啦！' };
   clips.fs_end     = { lang: 'yue', text: '呢隻就係香港第一隻恐龍，喺赤洲發現㗎！' };
   clips.fs_bye     = { lang: 'yue', text: '下次去展覽，記得搵返呢四舊骨呀！拜拜！' };
+  // 赤洲化石獵人 第二關：暴龍頭骨
+  clips.fs_k_hi = { lang: 'yue', text: '今次我哋去搵一隻暴龍！佢叫亞洲暴龍。' };
+  clips.fs_k_rock = { lang: 'yue', text: '佢個頭骨收埋喺紅色石頭入面。撳啲石頭，鑿開佢！' };
+  clips.fs_b_skull = { lang: 'yue', text: '頭殼' };
+  clips.fs_b_snout = { lang: 'yue', text: '嘴巴骨' };
+  clips.fs_b_jaw = { lang: 'yue', text: '下巴骨' };
+  clips.fs_b_teeth = { lang: 'yue', text: '尖牙' };
+  clips.fs_k_all = { lang: 'yue', text: '四樣嘢搵齊晒！我哋砌返個暴龍頭出嚟。' };
+  clips.fs_k_ghost = { lang: 'yue', text: '呢個係暴龍頭骨嘅樣。啲骨放喺邊度呢？' };
+  clips.fs_where_skull = { lang: 'yue', text: '頭殼放喺邊度呢？' };
+  clips.fs_where_snout = { lang: 'yue', text: '嘴巴骨放喺邊度呢？' };
+  clips.fs_where_jaw = { lang: 'yue', text: '下巴骨放喺邊度呢？' };
+  clips.fs_where_teeth = { lang: 'yue', text: '尖牙放喺邊度呢？' };
+  clips.fs_hint_skull = { lang: 'yue', text: '頭殼喺後面，有個圓圓嘅眼窿。' };
+  clips.fs_hint_snout = { lang: 'yue', text: '嘴巴骨喺前面，長長哋。' };
+  clips.fs_hint_jaw = { lang: 'yue', text: '下巴骨喺最下面。' };
+  clips.fs_hint_teeth = { lang: 'yue', text: '尖牙喺個口入面，一粒一粒。' };
+  clips.fs_k_done = { lang: 'yue', text: '砌好喇！呢個就係暴龍嘅頭骨。' };
+  clips.fs_k_alive = { lang: 'yue', text: '嘩！暴龍個頭活返喇！' };
+  clips.fs_k_food = { lang: 'yue', text: '你睇佢啲牙咁尖。你估佢食肉，定係食菜呢？' };
+  clips.fs_k_meat = { lang: 'yue', text: '啱喇！尖尖嘅牙係用嚟食肉㗎。' };
+  clips.fs_k_leaf = { lang: 'yue', text: '佢唔食菜喎。佢啲牙咁尖，係食肉㗎。' };
+  clips.fs_k_feed = { lang: 'yue', text: '撳塊肉餵佢啦！撳佢個頭，佢會嗌㗎！' };
+  clips.fs_k_end = { lang: 'yue', text: '亞洲暴龍係喺中國江西發現㗎！' };
+  clips.fs_k_bye = { lang: 'yue', text: '下次去展覽，記得搵返暴龍個頭骨呀！拜拜！' };
 
   root.VOICES = {
     audioDir: 'audio/',

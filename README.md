@@ -60,6 +60,7 @@ js/light-art.js         光之巨人 Luca、BB 怪獸 Pip + 媽媽、小鎮背�
 css/light.css           光之巨人畫面 + 主選單 9 張卡（5 + 4；直向 3 + 3 + 3）
 fossil.html             🦕 赤洲化石獵人（3D，獨立一頁；主選單左下角「3D」掣入）
 js/fossil.js            赤洲化石獵人流程 + 所有 3D model（code 砌，原創；ES module）；fossil.html?fast = 測試唔等語音，&stage=build 直接去砌骨
+js/skull.js             第二關「暴龍頭骨」（徐氏亞洲暴龍）：鑿石 → 砌 4 件頭骨 → 生肉 → 餵肉；import fossil.js 共用鏡頭 / tween / 語音
 css/fossil.css          主選單 3D 入口掣 + fossil.html 畫面
 vendor/three.module.min.js  three.js r170（MIT，licence 喺 vendor/THREE-LICENSE.txt）
 js/time-words.js        ★ 恐龍時光機嘅字表（單元六：其他；詞 / 字粒 / 圖 / 易撈亂嘅詞）
@@ -1675,6 +1676,30 @@ python -m http.server 8765
 | `fs_story3.mp3` | 廣東話 | 落大雨，河水沖散咗啲骨頭。 |
 | `fs_story4.mp3` | 廣東話 | 啲沙同泥，一層一層冚住啲骨。 |
 | `fs_story5.mp3` | 廣東話 | 過咗好耐好耐，骨頭變成石頭，就係化石！ |
+| `fs_k_hi.mp3` | 廣東話 | 今次我哋去搵一隻暴龍！佢叫亞洲暴龍。 |
+| `fs_k_rock.mp3` | 廣東話 | 佢個頭骨收埋喺紅色石頭入面。撳啲石頭，鑿開佢！ |
+| `fs_b_skull.mp3` | 廣東話 | 頭殼 |
+| `fs_b_snout.mp3` | 廣東話 | 嘴巴骨 |
+| `fs_b_jaw.mp3` | 廣東話 | 下巴骨 |
+| `fs_b_teeth.mp3` | 廣東話 | 尖牙 |
+| `fs_k_all.mp3` | 廣東話 | 四樣嘢搵齊晒！我哋砌返個暴龍頭出嚟。 |
+| `fs_k_ghost.mp3` | 廣東話 | 呢個係暴龍頭骨嘅樣。啲骨放喺邊度呢？ |
+| `fs_where_skull.mp3` | 廣東話 | 頭殼放喺邊度呢？ |
+| `fs_where_snout.mp3` | 廣東話 | 嘴巴骨放喺邊度呢？ |
+| `fs_where_jaw.mp3` | 廣東話 | 下巴骨放喺邊度呢？ |
+| `fs_where_teeth.mp3` | 廣東話 | 尖牙放喺邊度呢？ |
+| `fs_hint_skull.mp3` | 廣東話 | 頭殼喺後面，有個圓圓嘅眼窿。 |
+| `fs_hint_snout.mp3` | 廣東話 | 嘴巴骨喺前面，長長哋。 |
+| `fs_hint_jaw.mp3` | 廣東話 | 下巴骨喺最下面。 |
+| `fs_hint_teeth.mp3` | 廣東話 | 尖牙喺個口入面，一粒一粒。 |
+| `fs_k_done.mp3` | 廣東話 | 砌好喇！呢個就係暴龍嘅頭骨。 |
+| `fs_k_alive.mp3` | 廣東話 | 嘩！暴龍個頭活返喇！ |
+| `fs_k_food.mp3` | 廣東話 | 你睇佢啲牙咁尖。你估佢食肉，定係食菜呢？ |
+| `fs_k_meat.mp3` | 廣東話 | 啱喇！尖尖嘅牙係用嚟食肉㗎。 |
+| `fs_k_leaf.mp3` | 廣東話 | 佢唔食菜喎。佢啲牙咁尖，係食肉㗎。 |
+| `fs_k_feed.mp3` | 廣東話 | 撳塊肉餵佢啦！撳佢個頭，佢會嗌㗎！ |
+| `fs_k_end.mp3` | 廣東話 | 亞洲暴龍係喺中國江西發現㗎！ |
+| `fs_k_bye.mp3` | 廣東話 | 下次去展覽，記得搵返暴龍個頭骨呀！拜拜！ |
 
 ## 技術備註
 - **聲音 queue**：所有語音同一條 queue，一段播完先播下一段；廣東話同英文之間停 300ms（`voices.js` 嘅 `gapMs`）

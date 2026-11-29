@@ -98,12 +98,14 @@ body.fossil-page.night::before { opacity: 1; }
 }
 #fs-start { background: rgba(143, 208, 255, .35); }
 .fs-title { font-size: 9vmin; font-weight: 800; color: #fff; text-shadow: 0 .6vmin 0 #b5533c, 0 1vmin 3vmin rgba(0, 0, 0, .35); }
-#fs-go, #fs-again {
+.fs-pick { display: flex; gap: 7vmin; }
+#fs-go2 { animation-delay: -.9s; background: #f08a3c; box-shadow: 0 1.6vmin 0 #b55a1c, 0 2.5vmin 5vmin rgba(0, 0, 0, .3); }
+#fs-go, #fs-go2, #fs-again {
   width: 30vmin; height: 30vmin; border-radius: 50%; border: 1.4vmin solid #fff; background: #6cc04a; color: #fff;
-  font-size: 15vmin; line-height: 1; box-shadow: 0 1.6vmin 0 #3f8a28, 0 2.5vmin 5vmin rgba(0, 0, 0, .3); padding-left: 2.5vmin;
+  font-size: 15vmin; line-height: 1; box-shadow: 0 1.6vmin 0 #3f8a28, 0 2.5vmin 5vmin rgba(0, 0, 0, .3); padding: 0;
   animation: fsbob 1.8s ease-in-out infinite;
 }
-#fs-again { width: 20vmin; height: 20vmin; font-size: 10vmin; padding: 0; }
+#fs-again { width: 20vmin; height: 20vmin; font-size: 10vmin; }
 .fs-back {
   width: 14vmin; height: 14vmin; border-radius: 50%; border: 1vmin solid #fff; background: rgba(255, 255, 255, .75);
   display: flex; align-items: center; justify-content: center; font-size: 7vmin; text-decoration: none;

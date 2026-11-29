@@ -659,6 +659,8 @@ async function alivePhase() {
   $('#fs-end').hidden = false;
 }
 let walker = null;
+const updaters = []; // 其他關卡（skull.js）每 frame 要行嘅嘢
+function setTap(fn) { onTap = fn; }
 let roaring = false;
 async function roar() {
   if (roaring) return;
@@ -691,13 +693,14 @@ async function run() {
   await alivePhase();
 }
 $('#fs-skip').addEventListener('pointerdown', () => { skipped = true; epoch++; Sound.clear(); skipNow(); $('#fs-skip').hidden = true; });
-$('#fs-go').addEventListener('click', () => {
+function begin(startFn) {
   Sound.unlock();
   const el = document.documentElement, fn = el.requestFullscreen || el.webkitRequestFullscreen;
   if (fn && !document.fullscreenElement && !window.matchMedia('(display-mode: standalone)').matches) { try { const p = fn.call(el, { navigationUI: 'hide' }); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
   if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {});
-  Promise.race([Sound.loadRecordings(), wait(1500)]).then(run);
-});
+  Promise.race([Sound.loadRecordings(), wait(1500)]).then(startFn);
+}
+$('#fs-go').addEventListener('click', () => begin(run));
 $('#fs-again').addEventListener('click', () => location.reload());
 { // 返主選單要撳實 0.7 秒，費事撳錯
   const b = $('#fs-home'); let t = 0;
@@ -712,6 +715,7 @@ function frame() {
   const dt = Math.min(0.05, clock.getDelta()), time = clock.elapsedTime;
   stepTweens(dt);
   if (walker) walker(dt);
+  for (const u of updaters) u(dt, time);
   dino.update(dt, time);
   sea.position.y = -4.9 + Math.sin(time * 0.8) * 0.12;
   camera.position.copy(cam.pos);
@@ -731,3 +735,6 @@ cam.view = VIEW.walk(); cam.pos.copy(viewPos(cam.view)); cam.look.copy(cam.view.
 frame();
 // 測試用
 window.__fossil = { dino, digs, cam, stats, tweens, THREE, scene, camera };
+// 畀其他關卡（js/skull.js）共用
+export { THREE, $, wait, FAST, V3, clamp, outBack, say, sayMin, cap, armIdle, disarmIdle, scene, cam, viewPos, camTo, tween, lam, UNIT_SPHERE, BOX,
+  world, sea, dino, bus, addMark, setMat, slotMat, updaters, setTap, begin, stats, saveStats, tray };
