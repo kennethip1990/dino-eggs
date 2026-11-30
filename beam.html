@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>光之巨人 Luca · 光線訓練營</title>
+  <meta name="theme-color" content="#1c2350">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/beam.css">
+</head>
+<body class="beam-page" data-screen="start">
+  <div id="bm-sky"></div>
+
+  <!-- 開始 -->
+  <div id="bm-start" class="bm-screen">
+    <div class="bm-title">光線訓練營</div>
+    <div id="bm-start-hero"></div>
+    <div class="bm-start-row">
+      <a class="bm-round" href="index.html" aria-label="返主選單">🏠</a>
+      <button id="bm-go" aria-label="開始">▶</button>
+      <button id="bm-open-book" class="bm-round" aria-label="招式簿">📖</button>
+    </div>
+  </div>
+
+  <!-- 揀 Type -->
+  <div id="bm-pick" class="bm-screen"><div id="bm-types"></div></div>
+
+  <!-- 寫字：左 = 範本 + 三粒光；中 = 田字格；右 = 巨人 + 今局進度 -->
+  <div id="bm-write" class="bm-screen">
+    <div id="bm-side-l">
+      <svg id="bm-model" viewBox="-6 -6 112 112" aria-hidden="true"></svg>
+      <div id="bm-lights"></div>
+    </div>
+    <div id="bm-board"><svg id="bm-grid" viewBox="-5 -5 110 110"></svg></div>
+    <div id="bm-side-r">
+      <div id="bm-hero-s"></div>
+      <div id="bm-dots"></div>
+    </div>
+  </div>
+
+  <!-- 發射 -->
+  <div id="bm-fire" class="bm-screen">
+    <svg id="bm-fx" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+    <div id="bm-moves"></div>
+  </div>
+
+  <!-- 完 -->
+  <div id="bm-end" class="bm-screen">
+    <div id="bm-end-hero"></div>
+    <div id="bm-end-chars"></div>
+    <div class="bm-start-row">
+      <a class="bm-round" href="index.html" aria-label="返主選單">🏠</a>
+      <button id="bm-again" aria-label="再玩">🔁</button>
+      <button id="bm-end-book" class="bm-round" aria-label="招式簿">📖</button>
+    </div>
+  </div>
+
+  <!-- 招式簿 -->
+  <div id="bm-book" class="bm-screen">
+    <div id="bm-book-grid"></div>
+    <button id="bm-book-back" class="bm-round" aria-label="返回">↩</button>
+  </div>
+
+  <!-- 光能（寫字 / 發射畫面頂） -->
+  <div id="bm-energy" hidden><span class="bm-bolt">⚡</span><div id="bm-cells"></div><div id="bm-next"></div></div>
+
+  <!-- 新招式卡 -->
+  <div id="bm-card" hidden><div class="bm-card-in"><div id="bm-card-art"></div><div id="bm-card-name"></div></div></div>
+
+  <div id="bm-cap"></div>
+  <button id="bm-home" hidden aria-label="返主選單（撳實）"></button>
+  <button id="bm-parent" aria-label="家長記錄（長按三秒）">⚙</button>
+  <div id="bm-stats" hidden><div class="bm-stats-in"></div></div>
+
+  <script src="js/version.js"></script>
+  <script src="js/words.js"></script>
+  <script src="js/family.js"></script>
+  <script src="js/animals.js"></script>
+  <script src="js/jedi-words.js"></script>
+  <script src="js/mecha-words.js"></script>
+  <script src="js/robo-words.js"></script>
+  <script src="js/light-words.js"></script>
+  <script src="js/time-words.js"></script>
+  <script src="js/mon-data.js"></script>
+  <script src="js/beam-data.js"></script>
+  <script src="js/voices.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/beam.js"></script>
+</body>
+</html>

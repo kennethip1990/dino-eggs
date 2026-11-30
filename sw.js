@@ -1,5 +1,5 @@
 /* 離線支援：cache-first。更新內容 → 改 js/version.js 個數字 */
-importScripts('js/version.js', 'js/words.js', 'js/family.js', 'js/animals.js', 'js/jedi-words.js', 'js/mecha-words.js', 'js/robo-words.js', 'js/light-words.js', 'js/time-words.js', 'js/mon-data.js', 'js/voices.js');
+importScripts('js/version.js', 'js/words.js', 'js/family.js', 'js/animals.js', 'js/jedi-words.js', 'js/mecha-words.js', 'js/robo-words.js', 'js/light-words.js', 'js/time-words.js', 'js/mon-data.js', 'js/beam-data.js', 'js/voices.js');
 const CACHE = 'dino-eggs-v' + self.APP_VERSION;
 const CORE = [
   './', 'index.html', 'css/style.css', 'manifest.webmanifest',
@@ -11,6 +11,7 @@ const CORE = [
   'js/jedi-art.js', 'js/jedi.js',
   'js/mecha-art.js', 'js/mecha.js',
   'js/robo-art.js', 'js/robo.js', 'js/light-art.js', 'js/light.js', 'js/time-art.js', 'js/time.js', 'js/mon-art.js', 'js/mon.js',
+  'beam.html', 'css/beam.css', 'js/beam-data.js', 'js/beam.js',
   'fossil.html', 'css/fossil.css', 'js/fossil.js', 'js/skull.js', 'vendor/three.module.min.js', 'audio/index.json',
   'js/endings-art.js', 'js/rewards.js', 'js/boss.js', 'js/game.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'

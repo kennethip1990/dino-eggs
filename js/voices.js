@@ -590,6 +590,50 @@
   clips.fs_k_end = { lang: 'yue', text: '亞洲暴龍係喺中國江西發現㗎！' };
   clips.fs_k_bye = { lang: 'yue', text: '下次去展覽，記得搵返暴龍個頭骨呀！拜拜！' };
 
+  // ---- 光之巨人 Luca · 光線訓練營（beam.html；寫字：田字格 + 筆劃）----
+  clips.bm_hi      = { lang: 'yue', text: '光之巨人 Luca，光線訓練開始！' };
+  clips.bm_pick    = { lang: 'yue', text: '今日用邊個 Type 呀？' };
+  clips.bm_type_multi = { lang: 'yue', text: '複合型！' };
+  clips.bm_type_power = { lang: 'yue', text: '力量型！' };
+  clips.bm_type_sky   = { lang: 'yue', text: '空中型！' };
+  clips.bm_type_gold  = { lang: 'yue', text: '閃亮型！' };
+  clips.bm_write1  = { lang: 'yue', text: '由粒星星開始，跟住條路畫光線！' };
+  clips.bm_write2  = { lang: 'yue', text: '今次條路唔見咗。睇住隔籬個字，由星星開始畫！' };
+  clips.bm_write3  = { lang: 'yue', text: '今次冇星星喇。睇住隔籬個字，自己寫喺格仔入面！' };
+  clips.bm_start   = { lang: 'yue', text: '由粒星星開始呀。' };
+  clips.bm_dir     = { lang: 'yue', text: '方向調轉咗喎。由粒星星開始。' };
+  clips.bm_again   = { lang: 'yue', text: '條光線歪咗少少，再嚟！' };
+  clips.bm_slow    = { lang: 'yue', text: '慢慢畫，貼住條路。' };
+  clips.bm_demo    = { lang: 'yue', text: '睇住，我畫一次。' };
+  clips.bm_where   = { lang: 'yue', text: '睇下隔籬個字，呢一筆喺邊度？' };
+  clips.bm_q_tl    = { lang: 'yue', text: '由左上嗰格開始。' };
+  clips.bm_q_tr    = { lang: 'yue', text: '由右上嗰格開始。' };
+  clips.bm_q_bl    = { lang: 'yue', text: '由左下嗰格開始。' };
+  clips.bm_q_br    = { lang: 'yue', text: '由右下嗰格開始。' };
+  clips.bm_q_mid   = { lang: 'yue', text: '由中間條線開始。' };
+  clips.bm_good_1  = { lang: 'yue', text: '好直！' };
+  clips.bm_good_2  = { lang: 'yue', text: '好靚！' };
+  clips.bm_good_3  = { lang: 'yue', text: '貼到正！' };
+  clips.bm_done3   = { lang: 'yue', text: '三粒光！寫得好靚！' };
+  clips.bm_done2   = { lang: 'yue', text: '兩粒光！' };
+  clips.bm_done1   = { lang: 'yue', text: '寫完喇！一粒光！' };
+  clips.bm_daily   = { lang: 'yue', text: '今日第一個字，送多兩粒光！' };
+  clips.bm_fire    = { lang: 'yue', text: '揀一招，發射！' };
+  clips.bm_train   = { lang: 'yue', text: '三粒光！呢招練多咗一次！' };
+  clips.bm_lvup    = { lang: 'yue', text: '招式升級！光線大咗喇！' };
+  clips.bm_full    = { lang: 'yue', text: '光能儲滿喇！學識新招式！' };
+  clips.bm_end     = { lang: 'yue', text: '今日訓練完成！' };
+  clips.bm_bye     = { lang: 'yue', text: '聽日再嚟儲光能，學新招式。拜拜！' };
+  clips.bm_book    = { lang: 'yue', text: '招式簿。撳一招睇下！' };
+  clips.bm_locked  = { lang: 'yue', text: '呢招未學識。寫多啲字，儲光能！' };
+  clips.bm_all     = { lang: 'yue', text: '所有招式都學識晒喇！你係最勁嘅光之巨人！' };
+  clips.bm_idle    = { lang: 'yue', text: '用手指畫條光線啦。' };
+  // 字同招式名跟 js/beam-data.js（要喺 voices.js 之前載入；冇載入就冇呢批）
+  if (root.BEAM) {
+    root.BEAM.CHARS.forEach(function (c) { clips['bm_ch_' + c.ch] = { lang: 'yue', text: c.say }; });
+    root.BEAM.MOVES.forEach(function (m) { clips['bm_' + m.id] = { lang: 'yue', text: m.name + '！' }; });
+  }
+
   root.VOICES = {
     audioDir: 'audio/',
     ext: '.mp3',

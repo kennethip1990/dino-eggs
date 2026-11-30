@@ -1,7 +1,7 @@
 // 用法：node tools/list-recordings.js  → 印出 README 用嘅錄音清單（markdown table）
 const vm = require('vm'), fs = require('fs'), path = require('path');
 global.self = global;
-for (const f of ['words.js', 'family.js', 'animals.js', 'jedi-words.js', 'mecha-words.js', 'robo-words.js', 'light-words.js', 'time-words.js', 'mon-data.js', 'voices.js']) vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'));
+for (const f of ['words.js', 'family.js', 'animals.js', 'jedi-words.js', 'mecha-words.js', 'robo-words.js', 'light-words.js', 'time-words.js', 'mon-data.js', 'beam-data.js', 'voices.js']) vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'));
 // Mecha-Rex 嘅 w_ / ts_ 同 Jedi 共用前綴，用 id 分開
 const MK = new Set(self.MECHA_UNIT.things.map((t) => t.id));
 const isMecha = (k) => MK.has(k.replace(/^(w|ts)_/, ''));
@@ -63,7 +63,10 @@ const groups = [
   ['怪獸收集隊：怪獸名', /^mn_n_/],
   ['怪獸收集隊：旁白', /^mn_(?!n_)/],
   ['怪獸果子店：旁白', /^sh_/],
-  ['赤洲化石獵人（3D）', /^fs_/]
+  ['赤洲化石獵人（3D）', /^fs_/],
+  ['光線訓練營：字', /^bm_ch_/],
+  ['光線訓練營：招式名', /^bm_[mpsg]_/],
+  ['光線訓練營：旁白', /^bm_(?!ch_|[mpsg]_)/]
 ];
 const clips = self.VOICES.clips;
 const out = [];

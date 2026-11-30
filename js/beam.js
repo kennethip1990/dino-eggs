@@ -1,0 +1,807 @@
+/*
+ * 光之巨人 Luca · 光線訓練營（beam.html）
+ * 目的：寫字空間感 —— 喺田字格入面，每一筆由邊度起、去邊度、幾長。
+ * 玩法：揀 Type → 寫 4 個字（每筆 = 一條光線）→ 每寫完一個字即刻揀一招發射 → 儲光能學新招式。
+ * 只加唔扣：畫歪咗條線彈返，再嚟；歪兩次示範一次；四次都唔得就幫佢畫（冇光）。
+ * 三級（每個字各自升）：1 跟住描（淺色字 + 起筆星）→ 2 淨返起筆星（睇隔籬範本）→ 3 空白田字格自己擺。
+ * 招式：原創名同造型（app 係 public）。寫到三粒光嗰陣發射 = 招式練習 +1，夠數升 Lv（光線大啲）。
+ * 測試：beam.html?fast = 唔等語音 / 動畫；BeamGame._dbg。
+ */
+const BeamGame = (() => {
+  const { CHARS, TYPES, MOVES, COSTS, LV_XP } = self.BEAM;
+  const $ = (s) => document.querySelector(s);
+  const FAST = new URLSearchParams(location.search).has('fast');
+  const wait = (ms) => new Promise((r) => setTimeout(r, FAST ? Math.min(ms, 40) : ms));
+  const NS = 'http://www.w3.org/2000/svg';
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  function el(tag, attrs, parent) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+
+  // ---------- 記錄 ----------
+  const KEY = 'beam.v1';
+  const blank = () => ({ energy: 0, moves: {}, chars: {}, kinds: {}, sessions: 0, lastDay: '', days: 0, type: 'multi', startMiss: 0, dirMiss: 0 });
+  function load() { try { return Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || 'null') || {}); } catch (e) { return blank(); } }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+  let S = load();
+  function seed() { MOVES.filter((m) => m.start).forEach((m) => { if (!S.moves[m.id]) S.moves[m.id] = { xp: 0 }; }); }
+  seed();
+  const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+  const moveLv = (id) => { const x = (S.moves[id] || {}).xp || 0; return x >= LV_XP[2] ? 3 : x >= LV_XP[1] ? 2 : 1; };
+  const unlockedCount = () => MOVES.filter((m) => !m.start && S.moves[m.id]).length;
+  const nextCost = () => COSTS[Math.min(unlockedCount(), COSTS.length - 1)];
+  function nextMove() {
+    const locked = MOVES.filter((m) => !S.moves[m.id] && m.type !== 'gold');
+    if (!locked.length) return S.moves.g_gold ? null : MOVES.find((m) => m.id === 'g_gold');
+    return locked.find((m) => m.type === S.type) || locked[0];
+  }
+
+  // ---------- 幾何 ----------
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  function plen(p) { let s = 0; for (let i = 1; i < p.length; i++) s += dist(p[i - 1], p[i]); return s; }
+  function resample(p, step) {
+    const out = [p[0].slice()];
+    let carry = 0;
+    for (let i = 1; i < p.length; i++) {
+      const a = p[i - 1], b = p[i], d = dist(a, b);
+      if (!d) continue;
+      let t = step - carry;
+      while (t <= d) { out.push([a[0] + (b[0] - a[0]) * t / d, a[1] + (b[1] - a[1]) * t / d]); t += step; }
+      carry = d - (t - step);
+    }
+    const last = p[p.length - 1];
+    if (dist(out[out.length - 1], last) > 0.01) out.push(last.slice());
+    return out;
+  }
+  // 撇 / 捺：用 Catmull-Rom 拉順
+  function smooth(p) {
+    if (p.length < 3) return p;
+    const out = [];
+    for (let i = 0; i < p.length - 1; i++) {
+      const p0 = p[Math.max(0, i - 1)], p1 = p[i], p2 = p[i + 1], p3 = p[Math.min(p.length - 1, i + 2)];
+      for (let j = 0; j < 8; j++) {
+        const t = j / 8, t2 = t * t, t3 = t2 * t;
+        out.push([0, 1].map((k) => 0.5 * ((2 * p1[k]) + (-p0[k] + p2[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2 + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3)));
+      }
+    }
+    out.push(p[p.length - 1]);
+    return out;
+  }
+  const TILT_OK = 6;   // 橫 / 直斜幾多度之內先算「直」
+  const medCache = new Map();
+  function median(st) {
+    if (!medCache.has(st)) medCache.set(st, resample(st.k === 'p' || st.k === 'n' ? smooth(st.p) : st.p, 2));
+    return medCache.get(st);
+  }
+  function segDist(q, a, b) {
+    const vx = b[0] - a[0], vy = b[1] - a[1], l2 = vx * vx + vy * vy;
+    const t = l2 ? Math.max(0, Math.min(1, ((q[0] - a[0]) * vx + (q[1] - a[1]) * vy) / l2)) : 0;
+    return Math.hypot(q[0] - (a[0] + vx * t), q[1] - (a[1] + vy * t));
+  }
+  function toPoly(q, p) { let m = 1e9; for (let i = 1; i < p.length; i++) m = Math.min(m, segDist(q, p[i - 1], p[i])); return m; }
+  function meanDev(A, B) { let s = 0; for (const q of A) s += toPoly(q, B); return s / A.length; }
+  const cen = (p) => { let x = 0, y = 0; for (const q of p) { x += q[0]; y += q[1]; } return [x / p.length, y / p.length]; };
+  const dAttr = (p) => 'M' + p.map((q) => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('L');
+
+  /** 判一筆。回傳 { ok, good, idx, why } —— why: start / dir / shape / short */
+  function judge(user, strokes, cands, lv, attempt) {
+    const free = lv === 3;
+    const f = 1 + 0.3 * Math.min(attempt, 2);
+    const T = free ? { s: 20, e: 22, dev: 11, cov: 13, gs: 14, ge: 16, gdev: 6.5, gcov: 8 } : { s: 16, e: 18, dev: 9, cov: 11, gs: 11, ge: 13, gdev: 5, gcov: 6.5 };
+    const u = resample(user, 2), uLen = plen(user);
+    let best = null, why = 'shape';
+    for (const i of cands) {
+      const m = median(strokes[i]), mLen = plen(m);
+      const sD = dist(u[0], m[0]), eD = dist(u[u.length - 1], m[m.length - 1]);
+      if (uLen < Math.min(8, mLen * 0.5)) { why = 'short'; continue; }
+      if (sD >= T.s * f) {
+        if (i === cands[0]) why = (dist(u[0], m[m.length - 1]) < T.s && dist(u[u.length - 1], m[0]) < T.e) ? 'dir' : 'start';
+        continue;
+      }
+      if (uLen < mLen * 0.5 || uLen > mLen * 1.9) { if (i === cands[0]) why = 'shape'; continue; }
+      const dev = meanDev(u, m), cov = meanDev(m, u);
+      if (eD < T.e * f && dev < T.dev * f && cov < T.cov * f) {
+        const score = dev + cov;
+        // 「好直 / 好貼」：位置啱之外，條線本身個形都要似（搬到同一個中心再比）→ 震騰騰嘅線有得過但冇光
+        const cu = cen(u), cm = cen(m);
+        // 橫 / 直：斜過 TILT_OK 度 = 歪（有得過，冇光）
+        const k = strokes[i].k, ue = u[u.length - 1], me = m[m.length - 1];
+        let tilt = 0;
+        if (k === 'h' || k === 'v') { tilt = Math.abs(Math.atan2(ue[1] - u[0][1], ue[0] - u[0][0]) - Math.atan2(me[1] - m[0][1], me[0] - m[0][0])) * 180 / Math.PI; if (tilt > 180) tilt = 360 - tilt; }
+        const shape = meanDev(u.map((q) => [q[0] + cm[0] - cu[0], q[1] + cm[1] - cu[1]]), m);
+        if (!best || score < best.score) best = { ok: true, idx: i, score, shape, good: attempt === 0 && sD < T.gs && eD < T.ge && dev < T.gdev && cov < T.gcov && shape < 3.2 && tilt < TILT_OK };
+      } else if (i === cands[0]) why = 'shape';
+    }
+    return best || { ok: false, why };
+  }
+
+  // ---------- 聲 ----------
+  const cap = $('#bm-cap');
+  function say(items) {
+    const keys = items.filter((i) => typeof i === 'string');
+    const c = keys.length && self.VOICES.clips[keys[keys.length - 1]];
+    cap.textContent = c ? c.text : '';
+    const p = Sound.say(items);
+    return FAST ? Promise.race([p, wait(30)]) : p;
+  }
+  const sayMin = (items, ms) => Promise.all([say(items), wait(ms)]);
+  let idleTimer = 0;
+  function armIdle(fn, ms) { clearTimeout(idleTimer); idleTimer = setTimeout(() => { if (!Sound.isBusy()) fn(); armIdle(fn, ms); }, ms || 12000); }
+  const disarmIdle = () => clearTimeout(idleTimer);
+
+  // ---------- 動畫 ----------
+  let epoch = 0;
+  function tw(ms, fn) {
+    if (FAST) ms = Math.min(ms, 30);
+    const my = epoch;
+    return new Promise((res) => {
+      const t0 = performance.now();
+      (function step(now) {
+        if (my !== epoch) return res();
+        const k = Math.min(1, (now - t0) / ms);
+        fn(k);
+        if (k < 1) requestAnimationFrame(step); else res();
+      })(t0);
+    });
+  }
+  const lerp = (a, b, k) => a + (b - a) * k;
+  const ease = (k) => (k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2);
+
+  // ---------- 光之巨人（原創；同 v15 同一個造型，自己一份 SVG）----------
+  const SIL = '#eef1f7', SIL2 = '#c3cad8', GOLD = '#e2b84a';
+  function heroInner() {
+    const A = 'var(--lg-a, #e03a4a)', B = 'var(--lg-b, #7a4fd0)';
+    return `<ellipse cx="100" cy="252" rx="58" ry="7" fill="#000" opacity=".2"/>
+      <rect x="68" y="174" width="26" height="66" rx="11" fill="${SIL}" stroke="${SIL2}" stroke-width="3"/>
+      <rect x="106" y="174" width="26" height="66" rx="11" fill="${SIL}" stroke="${SIL2}" stroke-width="3"/>
+      <path d="M70 186 Q74 210 72 232 L80 232 Q82 208 78 186Z" fill="${A}"/>
+      <path d="M130 186 Q126 210 128 232 L120 232 Q118 208 122 186Z" fill="${B}"/>
+      <rect x="64" y="230" width="32" height="14" rx="7" fill="#d5dbe8" stroke="${SIL2}" stroke-width="2"/>
+      <rect x="104" y="230" width="32" height="14" rx="7" fill="#d5dbe8" stroke="${SIL2}" stroke-width="2"/>
+      <g class="bm-arm-l">
+        <path d="M64 104 L50 160" stroke="${SIL2}" stroke-width="22" stroke-linecap="round"/>
+        <path d="M64 104 L50 160" stroke="${SIL}" stroke-width="16" stroke-linecap="round"/>
+        <path d="M60 112 L50 152" stroke="${A}" stroke-width="6" stroke-linecap="round"/>
+        <circle cx="48" cy="166" r="11" fill="${SIL}" stroke="${SIL2}" stroke-width="3"/>
+      </g>
+      <path d="M62 100 Q100 90 138 100 L130 178 Q100 186 70 178Z" fill="${SIL}" stroke="${SIL2}" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M62 100 L80 97 L86 180 L70 178Z" fill="${A}"/>
+      <path d="M138 100 L120 97 L114 180 L130 178Z" fill="${B}"/>
+      <path d="M86 142 L100 154 L114 142 L114 178 Q100 182 86 178Z" fill="${A}" opacity=".85"/>
+      <path d="M70 100 Q100 92 130 100 L124 132 Q100 142 76 132Z" fill="#f9fbff" stroke="${SIL2}" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M78 104 L84 130 M122 104 L116 130 M90 98 L93 124 M110 98 L107 124" stroke="${GOLD}" stroke-width="3" stroke-linecap="round"/>
+      <circle class="bm-timer-glow" cx="100" cy="118" r="16" fill="var(--lg-timer, #5fd0ff)" opacity=".4"/>
+      <circle class="bm-timer" cx="100" cy="118" r="10" fill="var(--lg-timer, #5fd0ff)" stroke="#fff" stroke-width="3"/>
+      <circle cx="97" cy="115" r="3" fill="#fff" opacity=".85"/>
+      <rect x="70" y="170" width="60" height="9" rx="4" fill="#d5dbe8" stroke="${SIL2}" stroke-width="2"/>
+      <circle cx="64" cy="104" r="14" fill="${SIL}" stroke="${SIL2}" stroke-width="3"/>
+      <rect x="92" y="82" width="16" height="16" fill="${SIL2}"/>
+      <rect x="74" y="56" width="8" height="16" rx="3" fill="${SIL2}"/><rect x="118" y="56" width="8" height="16" rx="3" fill="${SIL2}"/>
+      <ellipse cx="100" cy="62" rx="22" ry="27" fill="${SIL}" stroke="${SIL2}" stroke-width="3"/>
+      <path d="M93 74 L95 40 Q100 28 105 40 L107 74 Q100 70 93 74Z" fill="#e3e8f1" stroke="${SIL2}" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M96 44 L97 70 M104 44 L103 70" stroke="${GOLD}" stroke-width="2" stroke-linecap="round"/>
+      <ellipse cx="88" cy="64" rx="7.5" ry="10.5" transform="rotate(-28 88 64)" fill="#fff6c8" stroke="#e8d27a" stroke-width="2"/>
+      <ellipse cx="112" cy="64" rx="7.5" ry="10.5" transform="rotate(28 112 64)" fill="#fff6c8" stroke="#e8d27a" stroke-width="2"/>
+      <path d="M94 80 Q100 84 106 80" stroke="#aeb6c6" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <g class="bm-arm-r">
+        <path d="M136 104 L150 160" stroke="${SIL2}" stroke-width="22" stroke-linecap="round"/>
+        <path d="M136 104 L150 160" stroke="${SIL}" stroke-width="16" stroke-linecap="round"/>
+        <path d="M140 112 L150 152" stroke="${B}" stroke-width="6" stroke-linecap="round"/>
+        <circle cx="152" cy="166" r="11" fill="${SIL}" stroke="${SIL2}" stroke-width="3"/>
+        <circle cx="136" cy="104" r="14" fill="${SIL}" stroke="${SIL2}" stroke-width="3"/>
+      </g>`;
+  }
+  const typeStyle = (t) => `--lg-a:${TYPES[t].a};--lg-b:${TYPES[t].b}` + (t === 'gold' ? ';--lg-timer:#fff6c8' : '');
+  const heroSvg = (t, cls) => `<svg viewBox="0 0 200 260" class="bm-hero ${cls || ''}" style="${typeStyle(t)}" aria-hidden="true">${heroInner()}</svg>`;
+
+  // ---------- 招式圖示（卡 / 掣）----------
+  function moveIcon(m) {
+    const [a, b] = m.c;
+    const g = {
+      beam:   `<path d="M8 30H56" stroke="${a}" stroke-width="14" stroke-linecap="round"/><path d="M10 30H56" stroke="${b}" stroke-width="5" stroke-linecap="round"/>`,
+      orb:    `<circle cx="32" cy="30" r="18" fill="${a}"/><circle cx="26" cy="24" r="7" fill="${b}" opacity=".9"/>`,
+      disc:   `<ellipse cx="32" cy="30" rx="24" ry="10" fill="none" stroke="${a}" stroke-width="7"/><ellipse cx="32" cy="30" rx="10" ry="4" fill="${b}"/>`,
+      cross:  `<path d="M32 6V54M8 30H56" stroke="${a}" stroke-width="13" stroke-linecap="round"/><path d="M32 8V52M10 30H54" stroke="${b}" stroke-width="4" stroke-linecap="round"/>`,
+      fire:   `<path d="M32 6c10 10 16 16 16 28a16 16 0 0 1-32 0c0-8 6-10 8-18 3 4 5 6 5 10 3-6 4-12 3-20z" fill="${a}"/><circle cx="32" cy="38" r="8" fill="${b}"/>`,
+      wave:   `<path d="M16 10Q32 30 16 50M30 10Q46 30 30 50M44 10Q60 30 44 50" fill="none" stroke="${a}" stroke-width="6" stroke-linecap="round"/>`,
+      pillar: `<path d="M20 56V14Q32 0 44 14V56Z" fill="${a}"/><path d="M28 56V20Q32 14 36 20V56Z" fill="${b}"/>`,
+      sun:    `<circle cx="32" cy="30" r="14" fill="${a}"/><path d="M32 4v8M32 48v8M6 30h8M50 30h8M13 11l6 6M45 43l6 6M51 11l-6 6M19 43l-6 6" stroke="${a}" stroke-width="5" stroke-linecap="round"/>`,
+      ice:    `<path d="M32 6V54M10 18L54 42M54 18L10 42" stroke="${a}" stroke-width="6" stroke-linecap="round"/><circle cx="32" cy="30" r="6" fill="${b}"/>`,
+      bolt:   `<path d="M38 4 14 34h14l-6 22 28-32H36z" fill="${a}" stroke="${b}" stroke-width="2" stroke-linejoin="round"/>`,
+      wind:   `<path d="M12 12H52M16 24H48M22 36H42M28 48H36" stroke="${a}" stroke-width="7" stroke-linecap="round"/>`,
+      rain:   `<path d="M8 8 26 26M28 6 46 24M14 30 32 48" stroke="${a}" stroke-width="5" stroke-linecap="round"/><circle cx="28" cy="28" r="5" fill="${b}"/><circle cx="48" cy="26" r="5" fill="${b}"/><circle cx="34" cy="50" r="5" fill="${b}"/>`,
+      gold:   `<path d="M32 4 39 22 58 24 44 36 48 55 32 45 16 55 20 36 6 24 25 22Z" fill="${a}" stroke="${b}" stroke-width="2.5" stroke-linejoin="round"/>`
+    }[m.fx];
+    return `<svg viewBox="0 0 64 60" aria-hidden="true">${g}</svg>`;
+  }
+  const lvStars = (lv) => '<span class="bm-lv">' + '★'.repeat(lv) + '<i>' + '★'.repeat(3 - lv) + '</i></span>';
+
+  // ---------- 畫面 ----------
+  const body = document.body;
+  const energyEl = $('#bm-energy'), cellsEl = $('#bm-cells'), nextEl = $('#bm-next'), homeBtn = $('#bm-home');
+  function screen(name) {
+    body.dataset.screen = name;
+    energyEl.hidden = !(name === 'write' || name === 'fire');
+    homeBtn.hidden = name === 'start' || name === 'end';
+    $('#bm-parent').hidden = name !== 'start';
+    cap.textContent = '';
+  }
+  function drawEnergy(pop) {
+    const nm = nextMove();
+    if (!nm) { cellsEl.innerHTML = ''; nextEl.innerHTML = '<span class="bm-allstar">★</span>'; return; }
+    const cost = nextCost();
+    let h = '';
+    for (let i = 0; i < cost; i++) h += `<i class="${i < S.energy ? 'on' : ''}${pop && i >= S.energy - pop && i < S.energy ? ' pop' : ''}"></i>`;
+    cellsEl.innerHTML = h;
+    nextEl.innerHTML = `<div class="bm-sil">${moveIcon(nm)}</div><b>?</b>`;
+    nextEl.style.setProperty('--tc', TYPES[nm.type].a);
+  }
+
+  // ---------- 田字格 ----------
+  const grid = $('#bm-grid'), model = $('#bm-model');
+  const QUAD = [['#ffeef0', 0, 0], ['#eaf1ff', 50, 0], ['#eafaee', 0, 50], ['#fff7dc', 50, 50]];
+  function baseGrid(svg, tint) {
+    svg.innerHTML = '';
+    if (tint) QUAD.forEach(([c, x, y]) => el('rect', { x, y, width: 50, height: 50, fill: c }, svg));
+    else el('rect', { x: 0, y: 0, width: 100, height: 100, fill: '#fff' }, svg);
+    el('path', { d: 'M50 0V100M0 50H100', stroke: '#b9c2d6', 'stroke-width': 0.8, 'stroke-dasharray': '3 3', fill: 'none' }, svg);
+    el('rect', { x: 0, y: 0, width: 100, height: 100, fill: 'none', stroke: '#6b7690', 'stroke-width': 1.6, rx: 2 }, svg);
+  }
+  const strokePath = (st, attrs, parent) => el('path', Object.assign({ d: dAttr(median(st)), fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, attrs), parent);
+
+  let W = null;   // 而家寫緊嘅字嘅狀態
+  function pt(e) {
+    const r = grid.getBoundingClientRect();
+    return [(e.clientX - r.left) / r.width * 110 - 5, (e.clientY - r.top) / r.height * 110 - 5];
+  }
+  let penSeen = 0;
+  grid.addEventListener('pointerdown', (e) => {
+    if (!W || W.lock || W.drawing) return;
+    if (e.pointerType === 'pen') penSeen = Date.now();
+    else if (e.pointerType === 'touch' && Date.now() - penSeen < 20000) return;   // 用緊筆：唔理手掌
+    e.preventDefault();
+    try { grid.setPointerCapture(e.pointerId); } catch (err) {}
+    W.drawing = e.pointerId; W.pts = [pt(e)];
+    W.ink.setAttribute('d', ''); W.ink.setAttribute('class', 'bm-ink');
+    disarmIdle();
+  });
+  grid.addEventListener('pointermove', (e) => {
+    if (!W || W.drawing !== e.pointerId) return;
+    const p = pt(e), last = W.pts[W.pts.length - 1];
+    if (dist(p, last) < 0.6) return;
+    W.pts.push(p);
+    W.ink.setAttribute('d', dAttr(W.pts));
+  });
+  function endDraw(e) {
+    if (!W || W.drawing !== e.pointerId) return;
+    W.drawing = null;
+    const pts = W.pts; W.pts = [];
+    if (pts.length < 2 || plen(pts) < 3) { W.ink.setAttribute('d', ''); return; }
+    onStroke(pts);
+  }
+  grid.addEventListener('pointerup', endDraw);
+  grid.addEventListener('pointercancel', endDraw);
+
+  function showStar(i) {
+    W.starG.innerHTML = '';
+    if (i == null) return;
+    const m = median(W.c.s[i]), a = m[0], b = m[Math.min(m.length - 1, 5)];
+    const ang = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI;
+    const g = el('g', { class: 'bm-star', transform: `translate(${a[0]} ${a[1]})` }, W.starG);
+    el('circle', { r: 7, fill: '#ffd84a', opacity: 0.35 }, g);
+    el('path', { d: 'M0-5.5 1.6-1.7 5.6-1.5 2.5 1 3.5 5 0 2.8-3.5 5-2.5 1-5.6-1.5-1.6-1.7Z', fill: '#ffc21a', stroke: '#fff', 'stroke-width': 0.8, 'stroke-linejoin': 'round' }, g);
+    const far = m[Math.min(m.length - 1, 7)];
+    el('path', { d: 'M-2.6-2.6 1.4 0-2.6 2.6', fill: 'none', stroke: '#ff8a1a', 'stroke-width': 1.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', transform: `translate(${far[0]} ${far[1]}) rotate(${ang})`, class: 'bm-arrow' }, W.starG);
+  }
+  function showModel() {
+    baseGrid(model, true);
+    W.c.s.forEach((st, i) => {
+      const done = W.done.has(i), cur = W.lv < 3 && i === W.next;
+      strokePath(st, { stroke: done ? W.col : cur ? '#ff9a1a' : '#3b3247', 'stroke-width': 9, opacity: done ? 0.45 : 1 }, model);
+    });
+  }
+  function nextIdx() { for (let i = 0; i < W.c.s.length; i++) if (!W.done.has(i)) return i; return -1; }
+  function refresh() {
+    W.next = nextIdx();
+    [...W.ghostG.children].forEach((p, i) => { p.style.opacity = W.lv === 1 && !W.done.has(i) ? 1 : 0; });
+    showStar(W.lv < 3 && W.next >= 0 ? W.next : null);
+    showModel();
+  }
+  async function demo(i) {
+    const m = median(W.c.s[i]);
+    const gh = W.ghostG.children[i];
+    gh.style.opacity = 1; gh.classList.add('flash');
+    const dot = el('circle', { r: 5, fill: '#ffd84a', stroke: '#fff', 'stroke-width': 1.2 }, W.starG);
+    await tw(Math.max(700, plen(m) * 14), (k) => { const q = m[Math.round(ease(k) * (m.length - 1))]; dot.setAttribute('cx', q[0]); dot.setAttribute('cy', q[1]); });
+    dot.remove(); gh.classList.remove('flash');
+    if (W.lv !== 1) gh.style.opacity = 0;
+  }
+  function quadKey(p) {
+    if (Math.abs(p[0] - 50) < 7 || Math.abs(p[1] - 50) < 7) return 'bm_q_mid';
+    return 'bm_q_' + (p[1] < 50 ? 't' : 'b') + (p[0] < 50 ? 'l' : 'r');
+  }
+  function commit(i, good, auto) {
+    W.done.add(i);
+    const st = W.c.s[i];
+    strokePath(st, { stroke: good ? '#ffd84a' : W.col, 'stroke-width': 13, opacity: 0.35, class: 'bm-glow' }, W.doneG);
+    strokePath(st, { stroke: good ? '#fff' : W.col, 'stroke-width': 8.5, class: 'bm-done' + (good ? ' good' : '') }, W.doneG);
+    if (good) strokePath(st, { stroke: W.col, 'stroke-width': 3.2 }, W.doneG);
+    const k = S.kinds[st.k] || (S.kinds[st.k] = { n: 0, good: 0 });
+    k.n++; if (good) k.good++;
+    if (good) W.good++;
+    if (!auto) (good ? Sound.sfx.hatch : Sound.sfx.pop)();
+    W.ink.setAttribute('d', '');
+    refresh();
+    if (W.done.size === W.c.s.length) { const r = W.resolve; W.lock = true; r && r(); }
+  }
+  async function onStroke(pts) {
+    const remaining = W.c.s.map((_, i) => i).filter((i) => !W.done.has(i));
+    const cands = W.lv === 3 ? remaining : [W.next];
+    const r = judge(pts, W.c.s, cands, W.lv, W.attempt);
+    if (r.ok) {
+      const good = r.good;
+      W.attempt = 0;
+      commit(r.idx, good);
+      if (good && !W.lock && Math.random() < 0.5) say([pick(['bm_good_1', 'bm_good_2', 'bm_good_3'])]);
+      if (!W.lock) armIdle(() => say(['bm_idle']), 14000);
+      return;
+    }
+    if (r.why === 'short') { W.ink.setAttribute('d', ''); return; }
+    W.lock = true;
+    W.attempt++;
+    if (r.why === 'start') S.startMiss++; else if (r.why === 'dir') S.dirMiss++;
+    W.ink.setAttribute('class', 'bm-ink miss');
+    Sound.sfx.soft(); Sound.clear();
+    const target = W.next;
+    if (W.attempt >= 4) {                       // 幫佢畫（冇光），唔好卡住
+      await demo(target); commit(target, false, true); W.attempt = 0;
+    } else if (W.attempt === 2) {               // 示範一次
+      await say(['bm_demo']); await demo(target);
+      if (W.lv === 3) showStar(target);
+    } else if (W.lv === 3) {
+      await say(W.attempt === 1 ? ['bm_where'] : [quadKey(median(W.c.s[target])[0])]);
+      if (W.attempt >= 3) showStar(target);
+    } else {
+      await say([r.why === 'dir' ? 'bm_dir' : r.why === 'start' ? 'bm_start' : (W.attempt === 1 ? 'bm_again' : 'bm_slow')]);
+    }
+    W.ink.setAttribute('d', '');
+    if (W.done.size < W.c.s.length) { W.lock = false; armIdle(() => say(['bm_idle']), 14000); }
+  }
+
+  const told = {};   // 每局每級講一次玩法
+  async function writeChar(c, idx, total) {
+    const rec = S.chars[c.ch] || (S.chars[c.ch] = { n: 0, lv: 1, three: 0, sum: 0, last: 0 });
+    const lv = rec.lv;
+    baseGrid(grid, true);
+    const ghostG = el('g', { class: 'bm-ghost' }, grid);
+    c.s.forEach((st) => strokePath(st, { stroke: '#d5dae6', 'stroke-width': 9 }, ghostG));
+    const doneG = el('g', {}, grid), starG = el('g', {}, grid);
+    const ink = el('path', { class: 'bm-ink', d: '', fill: 'none' }, grid);
+    W = { c, lv, done: new Set(), good: 0, attempt: 0, lock: true, drawing: null, pts: [], ghostG, doneG, starG, ink, col: TYPES[S.type].a, next: 0 };
+    $('#bm-lights').innerHTML = '<i></i><i></i><i></i>';
+    $('#bm-dots').innerHTML = Array.from({ length: total }, (_, i) => `<i class="${i < idx ? 'done' : i === idx ? 'cur' : ''}"></i>`).join('');
+    $('#bm-write').dataset.lv = lv;
+    refresh();
+    screen('write'); drawEnergy();
+    const intro = ['bm_ch_' + c.ch];
+    if (!told[lv]) { told[lv] = true; intro.push({ pause: 250 }, 'bm_write' + lv); }
+    await say(intro);
+    const finished = new Promise((res) => { W.resolve = res; });
+    W.lock = false;
+    armIdle(() => say(['bm_idle']), 14000);
+    await finished;
+    disarmIdle();
+    const ratio = W.good / c.s.length;
+    const lights = ratio > 0.99 ? 3 : ratio >= 0.5 ? 2 : 1;
+    rec.n++; rec.sum += lights; rec.last = lights;
+    if (lights === 3) { rec.three++; if (rec.three >= 2 && rec.lv < 3) { rec.lv++; rec.three = 0; } }
+    save();
+    [...$('#bm-lights').children].forEach((d, i) => setTimeout(() => { if (i < lights) { d.classList.add('on'); Sound.sfx.zap(); } }, FAST ? 0 : 250 + i * 260));
+    grid.classList.add('bm-win');
+    await wait(1300);
+    grid.classList.remove('bm-win');
+    W = null;
+    return lights;
+  }
+
+  // ---------- 發射台 ----------
+  const fx = $('#bm-fx');
+  const O = [340, 302], T = [800, 290];
+  let stage = null;
+  function buildStage(type) {
+    fx.innerHTML = '';
+    el('ellipse', { cx: 500, cy: 520, rx: 620, ry: 70, fill: '#2a2f5e' }, fx);
+    const back = el('g', {}, fx);
+    const hero = el('svg', { x: 90, y: 190, width: 250, height: 325, viewBox: '0 0 200 260', class: 'bm-hero', style: typeStyle(type) }, fx);
+    hero.innerHTML = heroInner();
+    const tg = el('g', { class: 'bm-tgt' }, fx);
+    const front = el('g', {}, fx);
+    stage = { hero, tg, front, back, type };
+  }
+  function setHeroType(t) { stage.hero.setAttribute('style', typeStyle(t)); }
+  const pose = (p) => stage.hero.setAttribute('class', 'bm-hero ' + (p || ''));
+  function spawnTarget() {
+    const kind = pick(['rock', 'cloud', 'ice']);
+    const g = stage.tg;
+    g.innerHTML = '';
+    g.setAttribute('transform', `translate(${T[0]} ${T[1]})`);
+    const inner = el('g', { class: 'bm-tgt-in' }, g);
+    if (kind === 'rock') {
+      el('path', { d: 'M-62-20-30-62 28-58 64-14 52 44 6 66-48 46Z', fill: '#8b8fa3', stroke: '#5d6177', 'stroke-width': 5, 'stroke-linejoin': 'round' }, inner);
+      el('circle', { cx: -18, cy: -12, r: 12, fill: '#73778c' }, inner); el('circle', { cx: 24, cy: 18, r: 9, fill: '#73778c' }, inner); el('circle', { cx: 18, cy: -30, r: 6, fill: '#73778c' }, inner);
+    } else if (kind === 'cloud') {
+      [[-40, 10, 34], [0, -16, 44], [42, 8, 36], [0, 22, 40]].forEach(([x, y, r]) => el('circle', { cx: x, cy: y, r, fill: '#565a78' }, inner));
+      el('path', { d: 'M-28 4 -12 10M12 10 28 4', stroke: '#2e3150', 'stroke-width': 5, 'stroke-linecap': 'round' }, inner);
+    } else {
+      el('path', { d: 'M0-74 46-30 34 50-34 50-46-30Z', fill: '#bfe6ff', stroke: '#7fbfe8', 'stroke-width': 5, 'stroke-linejoin': 'round', opacity: 0.92 }, inner);
+      el('path', { d: 'M-20-30 8-50M-26 6 18-26', stroke: '#fff', 'stroke-width': 5, 'stroke-linecap': 'round', opacity: 0.8 }, inner);
+    }
+    return tw(350, (k) => inner.setAttribute('transform', `scale(${ease(k)})`));
+  }
+  function burst(n, cols) {
+    Sound.sfx.pop(); Sound.sfx.hatch();
+    const inner = stage.tg.firstChild;
+    const parts = Array.from({ length: n }, (_, i) => {
+      const a = (i / n) * Math.PI * 2 + rnd(-0.2, 0.2), d = rnd(70, 190);
+      return { e: el('path', { d: 'M0-9 2.6-2.8 9-2.5 4 1.6 5.6 8 0 4.5-5.6 8-4 1.6-9-2.5-2.6-2.8Z', fill: pick(cols) }, stage.front), dx: Math.cos(a) * d, dy: Math.sin(a) * d, s: rnd(0.9, 2) };
+    });
+    return tw(650, (k) => {
+      const e = 1 - Math.pow(1 - k, 2);
+      if (inner) { inner.setAttribute('transform', `scale(${1 + e * 0.6})`); inner.setAttribute('opacity', 1 - e); }
+      parts.forEach((p) => { p.e.setAttribute('transform', `translate(${T[0] + p.dx * e} ${T[1] + p.dy * e}) scale(${p.s * (1 - k * 0.5)}) rotate(${k * 200})`); p.e.setAttribute('opacity', 1 - k * k); });
+    }).then(() => { parts.forEach((p) => p.e.remove()); stage.tg.innerHTML = ''; });
+  }
+  // 一條光線：由 a 射去 b
+  async function ray(a, b, w, c, ms, parent) {
+    const g = el('g', {}, parent || stage.front);
+    const glow = el('line', { x1: a[0], y1: a[1], x2: a[0], y2: a[1], stroke: c[0], 'stroke-width': w * 1.9, 'stroke-linecap': 'round', opacity: 0.45 }, g);
+    const mid = el('line', { x1: a[0], y1: a[1], x2: a[0], y2: a[1], stroke: c[0], 'stroke-width': w, 'stroke-linecap': 'round' }, g);
+    const core = el('line', { x1: a[0], y1: a[1], x2: a[0], y2: a[1], stroke: c[1], 'stroke-width': w * 0.42, 'stroke-linecap': 'round' }, g);
+    const set = (k) => [glow, mid, core].forEach((l) => { l.setAttribute('x2', lerp(a[0], b[0], k)); l.setAttribute('y2', lerp(a[1], b[1], k)); });
+    await tw(220, (k) => set(ease(k)));
+    return { g, hold: () => tw(ms || 420, (k) => { glow.setAttribute('stroke-width', w * (1.9 + Math.sin(k * 40) * 0.35)); }), fade: () => tw(220, (k) => g.setAttribute('opacity', 1 - k)).then(() => g.remove()) };
+  }
+  // 一粒嘢由 a 飛去 b（arc = 拋物線高度）
+  function fly(node, a, b, ms, arc, spin, scaleTo) {
+    return tw(ms, (k) => {
+      const e = ease(k), x = lerp(a[0], b[0], e), y = lerp(a[1], b[1], e) - Math.sin(e * Math.PI) * (arc || 0);
+      node.setAttribute('transform', `translate(${x} ${y}) rotate(${(spin || 0) * k}) scale(${lerp(1, scaleTo || 1, e)})`);
+    });
+  }
+  const flash = (c, o) => { const r = el('rect', { x: -200, y: -200, width: 1400, height: 960, fill: c, opacity: o }, stage.front); return tw(260, (k) => r.setAttribute('opacity', o * (1 - k))).then(() => r.remove()); };
+
+  const FX = {
+    async beam(L, c, hit) { pose('aim'); Sound.sfx.beam(); const r = await ray(O, T, 18 + 10 * L, c, 0); hit(); await r.hold(); await r.fade(); },
+    async orb(L, c, hit) {
+      pose('aim'); Sound.sfx.whoosh();
+      const g = el('g', {}, stage.front);
+      el('circle', { r: 26 + 9 * L, fill: c[0], opacity: 0.4 }, g); el('circle', { r: 15 + 7 * L, fill: c[0] }, g); el('circle', { cx: -5, cy: -5, r: 6 + 2 * L, fill: c[1] }, g);
+      await fly(g, O, T, 620, 90, 0, 1.3); g.remove(); hit();
+    },
+    async disc(L, c, hit) {
+      pose('throw'); Sound.sfx.saber();
+      const g = el('g', {}, stage.front);
+      el('ellipse', { rx: 34 + 12 * L, ry: 12 + 3 * L, fill: 'none', stroke: c[0], 'stroke-width': 8 }, g); el('ellipse', { rx: 14 + 5 * L, ry: 5 + L, fill: c[1] }, g);
+      await fly(g, O, T, 560, -40, 1080, 1.2); g.remove(); hit();
+    },
+    async cross(L, c, hit) {
+      pose('up'); Sound.sfx.zap();
+      const v = el('rect', { x: O[0] - 12, y: O[1] - 110, width: 24, height: 220, rx: 12, fill: c[0], opacity: 0 }, stage.front);
+      await tw(260, (k) => v.setAttribute('opacity', k));
+      pose('aim'); Sound.sfx.beam();
+      const r = await ray(O, T, 24 + 12 * L, c, 0); hit();
+      const rings = [0, 1, 2].map(() => el('circle', { r: 10, fill: 'none', stroke: c[1], 'stroke-width': 5 }, stage.front));
+      await Promise.all([r.hold(), tw(500, (k) => rings.forEach((ri, i) => { const q = (k + i / 3) % 1; ri.setAttribute('cx', lerp(O[0], T[0], q)); ri.setAttribute('cy', lerp(O[1], T[1], q)); ri.setAttribute('r', 14 + q * (20 + 8 * L)); }))]);
+      rings.forEach((x) => x.remove()); v.remove(); await r.fade();
+    },
+    async fire(L, c, hit) {
+      pose('throw'); Sound.sfx.roar();
+      const tail = Array.from({ length: 6 }, (_, i) => el('circle', { r: (20 + 7 * L) * (1 - i * 0.13), fill: i % 2 ? c[1] : c[0], opacity: 0.85 - i * 0.12 }, stage.front));
+      await tw(640, (k) => tail.forEach((t, i) => { const q = Math.max(0, ease(k) - i * 0.045); t.setAttribute('cx', lerp(O[0], T[0], q)); t.setAttribute('cy', lerp(O[1], T[1], q) - Math.sin(q * Math.PI) * 60 + Math.sin(k * 30 + i) * 4); }));
+      tail.forEach((t) => t.remove()); hit();
+    },
+    async wave(L, c, hit) {
+      pose('push'); Sound.sfx.thump();
+      const n = 3 + L, arcs = Array.from({ length: n }, () => el('path', { d: `M0-${50 + 14 * L}Q${36 + 6 * L} 0 0 ${50 + 14 * L}`, fill: 'none', stroke: c[0], 'stroke-width': 9, 'stroke-linecap': 'round' }, stage.front));
+      let done = false;
+      await tw(760, (k) => arcs.forEach((a, i) => { const q = Math.min(1, Math.max(0, k * 1.5 - i * 0.12)); a.setAttribute('transform', `translate(${lerp(O[0], T[0], q)} ${lerp(O[1], T[1], q)})`); a.setAttribute('opacity', q > 0 && q < 1 ? 1 : 0); if (q >= 1 && !done) { done = true; hit(); } }));
+      arcs.forEach((a) => a.remove()); if (!done) hit();
+    },
+    async pillar(L, c, hit) {
+      pose('stomp'); Sound.sfx.thump(); await wait(220); Sound.sfx.roar();
+      const w = 50 + 26 * L;
+      const a = el('rect', { x: T[0] - w / 2, y: 560, width: w, height: 0, rx: w / 2, fill: c[0], opacity: 0.9 }, stage.back);
+      const b = el('rect', { x: T[0] - w / 5, y: 560, width: w / 2.5, height: 0, rx: w / 5, fill: c[1] }, stage.back);
+      await tw(300, (k) => [a, b].forEach((r) => { const h = ease(k) * 560; r.setAttribute('y', 560 - h); r.setAttribute('height', h); }));
+      hit();
+      await tw(520, (k) => a.setAttribute('opacity', 0.9 - k * 0.2 + Math.sin(k * 30) * 0.1));
+      await tw(220, (k) => [a, b].forEach((r) => r.setAttribute('opacity', 1 - k))); a.remove(); b.remove();
+    },
+    async sun(L, c, hit) {
+      pose('up'); Sound.sfx.dance && Sound.sfx.zap();
+      const C = [O[0] - 120, 96], R = 44 + 16 * L;
+      const g = el('g', { transform: `translate(${C[0]} ${C[1]})` }, stage.front);
+      const halo = el('circle', { r: 1, fill: c[0], opacity: 0.4 }, g), ball = el('circle', { r: 1, fill: c[0] }, g), core = el('circle', { r: 1, fill: c[1] }, g);
+      await tw(620, (k) => { halo.setAttribute('r', R * 1.5 * ease(k)); ball.setAttribute('r', R * ease(k)); core.setAttribute('r', R * 0.5 * ease(k)); });
+      pose('aim'); Sound.sfx.beam();
+      const r = await ray(C, T, 26 + 14 * L, c, 0); hit(); await r.hold(); await Promise.all([r.fade(), tw(220, (k) => g.setAttribute('opacity', 1 - k))]); g.remove();
+    },
+    async ice(L, c, hit) {
+      pose('aim'); Sound.sfx.beam();
+      const r = await ray(O, T, 12 + 8 * L, c, 0);
+      const fl = Array.from({ length: 5 + 3 * L }, () => { const a = rnd(0, 6.28), d = rnd(30, 70 + 20 * L); return el('path', { d: 'M0-12V12M-10-6 10 6M10-6-10 6', stroke: c[1], 'stroke-width': 3.5, 'stroke-linecap': 'round', transform: `translate(${T[0] + Math.cos(a) * d} ${T[1] + Math.sin(a) * d}) scale(0)` }, stage.front); });
+      await tw(420, (k) => fl.forEach((f) => f.setAttribute('transform', f.getAttribute('transform').replace(/scale\([^)]*\)/, `scale(${ease(k) * (1 + L * 0.2)})`))));
+      hit(); await r.fade(); await tw(300, (k) => fl.forEach((f) => f.setAttribute('opacity', 1 - k))); fl.forEach((f) => f.remove());
+    },
+    async bolt(L, c, hit) {
+      pose('up');
+      for (let n = 0; n < L; n++) {
+        Sound.sfx.clash();
+        let x = T[0] + rnd(-80, 80), y = -10; const pts = [[x, y]];
+        while (y < T[1] - 40) { y += rnd(40, 70); x += rnd(-60, 60); pts.push([x, y]); }
+        pts.push(T);
+        const a = el('path', { d: dAttr(pts), fill: 'none', stroke: c[0], 'stroke-width': 16, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', opacity: 0.6 }, stage.front);
+        const b = el('path', { d: dAttr(pts), fill: 'none', stroke: c[1], 'stroke-width': 6, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, stage.front);
+        flash('#fff', 0.5);
+        await tw(200, (k) => [a, b].forEach((p) => p.setAttribute('opacity', 1 - k * 0.7)));
+        a.remove(); b.remove(); await wait(60);
+      }
+      hit();
+    },
+    async wind(L, c, hit) {
+      pose('spin'); Sound.sfx.whoosh();
+      const g = el('g', {}, stage.front);
+      const rs = Array.from({ length: 6 }, (_, i) => el('ellipse', { cy: 60 - i * 26, rx: 16 + i * (8 + 3 * L), ry: 9, fill: 'none', stroke: i % 2 ? c[1] : c[0], 'stroke-width': 7, opacity: 0.9 }, g));
+      await tw(900, (k) => { g.setAttribute('transform', `translate(${lerp(O[0] + 40, T[0], ease(k))} ${T[1] + 20})`); rs.forEach((r, i) => r.setAttribute('cx', Math.sin(k * 26 + i * 0.9) * (6 + i * 3))); });
+      hit(); await tw(300, (k) => g.setAttribute('opacity', 1 - k)); g.remove();
+    },
+    async rain(L, c, hit) {
+      pose('up'); Sound.sfx.bubble();
+      const n = 5 + 3 * L;
+      const ms = Array.from({ length: n }, (_, i) => ({ g: el('g', { opacity: 0 }, stage.front), from: [T[0] - 420 + rnd(-140, 180), -40], to: [T[0] + rnd(-70, 70), T[1] + rnd(-50, 50)], d: i / n * 0.55 }));
+      ms.forEach((m) => { el('path', { d: 'M0 0-46-46', stroke: c[0], 'stroke-width': 8, 'stroke-linecap': 'round', opacity: 0.7 }, m.g); el('path', { d: 'M0-11 3.2-3.4 11-3 5 2 7 10 0 5.6-7 10-5 2-11-3-3.2-3.4Z', fill: c[1] }, m.g); });
+      let done = false;
+      await tw(1000, (k) => ms.forEach((m) => { const q = Math.min(1, Math.max(0, (k - m.d) / 0.42)); m.g.setAttribute('opacity', q > 0 && q < 1 ? 1 : 0); m.g.setAttribute('transform', `translate(${lerp(m.from[0], m.to[0], q)} ${lerp(m.from[1], m.to[1], q)})`); if (q >= 1 && !done) { done = true; Sound.sfx.pop(); hit(); } }));
+      ms.forEach((m) => m.g.remove()); if (!done) hit();
+    },
+    async gold(L, c, hit) {
+      setHeroType('gold'); pose('up'); Sound.sfx.hatch(); await flash('#fff3a8', 0.7);
+      pose('aim'); Sound.sfx.beam();
+      const cols = ['#ff5a5a', '#ffa23e', '#ffe14a', '#6fe07a', '#5fc8ff', '#9a7cff', '#ff8fd0'];
+      const rays = await Promise.all(cols.map((col, i) => ray([O[0], O[1] + (i - 3) * 16], [T[0], T[1] + (i - 3) * 5], 12 + 3 * L, [col, '#fff'], 0)));
+      hit(); await rays[0].hold(); await Promise.all(rays.map((r) => r.fade()));
+      setHeroType(stage.type);
+    }
+  };
+  async function playMove(m, lv) {
+    let hitRes; const hitP = new Promise((r) => { hitRes = r; });
+    const run = FX[m.fx](lv, m.c, () => { burst(10 + lv * 4, [m.c[0], m.c[1], '#ffd84a']).then(hitRes); });
+    await Promise.all([run, hitP]);
+    pose('cheer');
+  }
+  function moveBtn(m) {
+    const b = document.createElement('button');
+    b.className = 'bm-move'; b.dataset.id = m.id; b.style.setProperty('--tc', TYPES[m.type].a);
+    b.innerHTML = moveIcon(m) + lvStars(moveLv(m.id));
+    b.setAttribute('aria-label', m.name);
+    return b;
+  }
+  function waitTap(els, autoMs) {
+    return new Promise((res) => {
+      let done = false;
+      const fin = (e) => { if (done) return; done = true; clearTimeout(t); els.forEach((x) => x.removeEventListener('pointerdown', on)); res(e); };
+      const on = (ev) => fin(ev.currentTarget);
+      els.forEach((x) => x.addEventListener('pointerdown', on));
+      const t = autoMs ? setTimeout(() => fin(els[0]), FAST ? 60 : autoMs) : 0;
+    });
+  }
+  async function flyStars(n) {
+    const r = fx.getBoundingClientRect(), cr = cellsEl.getBoundingClientRect();
+    const to = [(cr.left + cr.width / 2 - r.left) / r.width * 1000, Math.max(-40, (cr.top - r.top) / r.height * 560)];
+    for (let i = 0; i < n; i++) {
+      const s = el('path', { d: 'M0-16 4.6-5 16-4.4 7.2 3 10 14.6 0 8.2-10 14.6-7.2 3-16-4.4-4.6-5Z', fill: '#ffd84a', stroke: '#fff', 'stroke-width': 2 }, stage.front);
+      Sound.sfx.zap();
+      await fly(s, [T[0] + rnd(-30, 30), T[1] + rnd(-30, 30)], to, 420, 60, 360, 0.6);
+      s.remove();
+      S.energy++; drawEnergy(1);
+    }
+  }
+  const cardEl = $('#bm-card');
+  async function learn(m) {
+    S.moves[m.id] = { xp: 0 }; save();
+    Sound.sfx.hatch();
+    $('#bm-card-art').innerHTML = moveIcon(m);
+    $('#bm-card-name').textContent = m.name;
+    cardEl.style.setProperty('--tc', TYPES[m.type].a);
+    cardEl.hidden = false;
+    await sayMin(['bm_full', { pause: 200 }, 'bm_' + m.id], 2200);
+    cardEl.hidden = true;
+    setHeroType(m.type === 'gold' ? 'gold' : m.type);
+    await spawnTarget();
+    await playMove(m, 1);
+    setHeroType(stage.type);
+    if (!nextMove()) await say(['bm_all']);
+  }
+  async function fireStage(lights, bonus) {
+    screen('fire'); drawEnergy();
+    buildStage(S.type);
+    const movesEl = $('#bm-moves');
+    movesEl.innerHTML = '';
+    const mine = MOVES.filter((m) => S.moves[m.id] && (m.type === S.type || m.type === 'gold'));
+    const btns = mine.map((m) => movesEl.appendChild(moveBtn(m)));
+    spawnTarget();
+    await say(['bm_done' + lights, { pause: 150 }, 'bm_fire']);
+    armIdle(() => say(['bm_fire']), 9000);
+    const b = await waitTap(btns, 20000);
+    disarmIdle(); Sound.clear();
+    btns.forEach((x) => x.classList.toggle('picked', x === b));
+    movesEl.classList.add('fired');
+    const m = MOVES.find((x) => x.id === b.dataset.id);
+    const before = moveLv(m.id);
+    say(['bm_' + m.id]);
+    if (m.type === 'gold') setHeroType('gold');
+    await playMove(m, before);
+    await flyStars(lights);
+    if (bonus) { await say(['bm_daily']); await flyStars(bonus); }
+    if (lights === 3) {
+      S.moves[m.id].xp++;
+      const after = moveLv(m.id);
+      b.querySelector('.bm-lv').outerHTML = lvStars(after);
+      if (after > before) { Sound.sfx.hatch(); b.classList.add('lvup'); await sayMin(['bm_lvup'], 1500); }
+      else if (!told.train) { told.train = true; await say(['bm_train']); }
+    }
+    save();
+    const nm = nextMove();
+    if (nm && S.energy >= nextCost()) { S.energy -= nextCost(); await learn(nm); drawEnergy(); }
+    save();
+    movesEl.classList.remove('fired');
+    await wait(500);
+  }
+
+  // ---------- 一局 ----------
+  function choose(n) {
+    const up = CHARS.filter((c) => (S.chars[c.ch] || {}).lv >= 2).length;
+    const pool = CHARS.slice(0, Math.min(CHARS.length, 5 + up));
+    return pool.map((c) => { const r = S.chars[c.ch] || { n: 0, lv: 1 }; return { c, w: r.n + r.lv * 1.5 + CHARS.indexOf(c) * 0.4 + Math.random() * 1.2 }; })
+      .sort((a, b) => a.w - b.w).slice(0, n).map((x) => x.c).sort((a, b) => CHARS.indexOf(a) - CHARS.indexOf(b));
+  }
+  let token = 0;
+  async function pickType() {
+    screen('pick');
+    const box = $('#bm-types');
+    box.innerHTML = '';
+    const btns = ['multi', 'power', 'sky'].map((t) => {
+      const b = document.createElement('button');
+      b.className = 'bm-type'; b.dataset.t = t;
+      const n = MOVES.filter((m) => m.type === t && S.moves[m.id]).length;
+      b.innerHTML = heroSvg(t, t === 'multi' ? 'cheer' : t === 'power' ? 'push' : 'up') + `<div class="bm-type-moves">${MOVES.filter((m) => m.type === t).map((m) => `<span class="${S.moves[m.id] ? '' : 'no'}">${moveIcon(m)}</span>`).join('')}</div>`;
+      b.setAttribute('aria-label', TYPES[t].name + ' ' + n);
+      return box.appendChild(b);
+    });
+    say(['bm_pick']);
+    const b = await waitTap(btns);
+    Sound.clear(); Sound.sfx.zap();
+    S.type = b.dataset.t; save();
+    b.classList.add('picked');
+    await sayMin(['bm_type_' + S.type], 900);
+  }
+  async function start() {
+    const tk = ++token;
+    epoch++;
+    Object.keys(told).forEach((k) => delete told[k]);
+    await say(['bm_hi']);
+    if (tk !== token) return;
+    await pickType();
+    if (tk !== token) return;
+    const list = choose(S.sessions === 0 ? 3 : 4);
+    const results = [];
+    const daily = S.lastDay !== today();
+    for (let i = 0; i < list.length; i++) {
+      $('#bm-hero-s').innerHTML = heroSvg(S.type, 'cheer');
+      const lights = await writeChar(list[i], i, list.length);
+      if (tk !== token) return;
+      results.push([list[i], lights]);
+      await fireStage(lights, daily && i === 0 ? 2 : 0);
+      if (tk !== token) return;
+    }
+    if (daily) { S.lastDay = today(); S.days++; }
+    S.sessions++; save();
+    screen('end');
+    $('#bm-end-hero').innerHTML = heroSvg(S.type, 'cheer');
+    $('#bm-end-chars').innerHTML = results.map(([c, l]) => `<div class="bm-endc"><svg viewBox="-6 -6 112 112">${c.s.map((st) => `<path d="${dAttr(median(st))}" fill="none" stroke="#3b3247" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}</svg><span>${'★'.repeat(l)}</span></div>`).join('');
+    Sound.sfx.dance();
+    await say(['bm_end', { pause: 300 }, 'bm_bye']);
+  }
+  function stop() { token++; epoch++; disarmIdle(); Sound.clear(); W = null; cardEl.hidden = true; }
+
+  // ---------- 招式簿 ----------
+  let bookFrom = 'start';
+  function openBook(from) {
+    stop(); bookFrom = from; screen('book');
+    const g = $('#bm-book-grid');
+    g.innerHTML = '';
+    MOVES.forEach((m) => {
+      const have = !!S.moves[m.id];
+      const b = document.createElement('button');
+      b.className = 'bm-bcard' + (have ? '' : ' no');
+      b.style.setProperty('--tc', TYPES[m.type].a);
+      b.innerHTML = `<div class="bm-bart">${moveIcon(m)}</div><div class="bm-bname">${have ? m.name : '？？？'}</div>${have ? lvStars(moveLv(m.id)) : ''}`;
+      b.addEventListener('pointerdown', () => { Sound.clear(); if (have) preview(m); else { Sound.sfx.soft(); say(['bm_locked']); } });
+      g.appendChild(b);
+    });
+    say(['bm_book']);
+  }
+  let previewing = false;
+  async function preview(m) {
+    if (previewing) return;
+    previewing = true;
+    const tk = ++token;
+    screen('fire'); energyEl.hidden = true;
+    $('#bm-moves').innerHTML = '';
+    buildStage(m.type === 'gold' ? 'gold' : m.type);
+    say(['bm_' + m.id]);
+    await spawnTarget();
+    await playMove(m, moveLv(m.id));
+    await wait(600);
+    previewing = false;
+    if (tk === token) openBook(bookFrom);
+  }
+
+  // ---------- 家長記錄（長按 ⚙ 三秒）----------
+  const KN = { h: '橫', v: '直', p: '撇', n: '捺', d: '點', z: '折 / 鈎' };
+  function renderStats() {
+    const rows = CHARS.filter((c) => S.chars[c.ch]).map((c) => { const r = S.chars[c.ch]; return `<tr><td class="c">${c.ch}</td><td>${['', '跟住描', '淨返星', '自己擺'][r.lv]}</td><td>${r.n}</td><td>${(r.sum / r.n).toFixed(1)}</td><td>${r.last}</td></tr>`; }).join('');
+    const kinds = Object.keys(KN).filter((k) => S.kinds[k]).map((k) => `<tr><td>${KN[k]}</td><td>${S.kinds[k].good} / ${S.kinds[k].n}</td><td>${Math.round(S.kinds[k].good / S.kinds[k].n * 100)}%</td></tr>`).join('');
+    $('#bm-stats .bm-stats-in').innerHTML = `<h2>光線訓練營 · 家長記錄</h2>
+      <p>玩咗 ${S.sessions} 局、${S.days} 日。學識招式 ${Object.keys(S.moves).length} / ${MOVES.length}。起筆位錯 ${S.startMiss} 次，方向調轉 ${S.dirMiss} 次。</p>
+      <h3>每個字</h3><table><thead><tr><th>字</th><th>級</th><th>寫咗</th><th>平均光</th><th>最近</th></tr></thead><tbody>${rows || '<tr><td colspan="5">未有記錄</td></tr>'}</tbody></table>
+      <h3>每類筆劃（一次就貼 / 總數）</h3><table><tbody>${kinds || '<tr><td>未有記錄</td></tr>'}</tbody></table>
+      <p class="note">三粒光 = 每一筆都第一下就貼（起筆位、收筆位、條線都準）。同一個字攞兩次三粒光就升一級：跟住描 → 淨返起筆星 → 空白田字格自己擺。「自己擺」先係真正考空間感。畫歪唔扣，只係冇光。</p>
+      <div class="row"><button id="bm-reset">重設全部記錄（連招式）</button> <button id="bm-stats-close">返回</button></div>`;
+    $('#bm-stats-close').onclick = () => { $('#bm-stats').hidden = true; };
+    $('#bm-reset').onclick = () => { if (confirm('重設光線訓練營全部記錄？')) { S = blank(); seed(); save(); renderStats(); } };
+  }
+  (function parentHold() {
+    const b = $('#bm-parent'); let t = 0;
+    b.addEventListener('pointerdown', () => { b.classList.add('hold'); t = setTimeout(() => { renderStats(); $('#bm-stats').hidden = false; b.classList.remove('hold'); }, 3000); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => b.addEventListener(ev, () => { clearTimeout(t); b.classList.remove('hold'); }));
+  })();
+
+  // ---------- 掣 ----------
+  function begin() { Sound.unlock(); Sound.loadRecordings && Sound.loadRecordings(); start(); }
+  $('#bm-start-hero').innerHTML = heroSvg(S.type, 'cheer');
+  $('#bm-go').addEventListener('pointerdown', begin);
+  $('#bm-again').addEventListener('pointerdown', begin);
+  $('#bm-open-book').addEventListener('pointerdown', () => { Sound.unlock(); openBook('start'); });
+  $('#bm-end-book').addEventListener('pointerdown', () => openBook('end'));
+  $('#bm-book-back').addEventListener('pointerdown', () => { stop(); screen('start'); });
+  (function homeHold() {
+    let t = 0;
+    homeBtn.addEventListener('pointerdown', () => { homeBtn.classList.add('hold'); t = setTimeout(() => { stop(); homeBtn.classList.remove('hold'); screen('start'); $('#bm-start-hero').innerHTML = heroSvg(S.type, 'cheer'); }, 700); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => homeBtn.addEventListener(ev, () => { clearTimeout(t); homeBtn.classList.remove('hold'); }));
+  })();
+  document.addEventListener('contextmenu', (e) => e.preventDefault());
+  $('#bm-sky').innerHTML = Array.from({ length: 40 }, () => `<i style="left:${rnd(0, 100)}%;top:${rnd(0, 70)}%;--d:${rnd(0, 3).toFixed(1)}s;--s:${rnd(2, 5).toFixed(1)}px"></i>`).join('');
+  screen('start');
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
+
+  return {
+    start, stop,
+    _dbg: {
+      state: () => S, w: () => W, judge, median, CHARS,
+      /** 測試：照住而家要寫嗰筆畫一條（off = 偏移幾多格；rev = 調轉方向） */
+      draw(off, rev) {
+        if (!W || W.lock) return 'locked';
+        const i = W.next; if (i < 0) return 'none';
+        let p = median(W.c.s[i]).map((q) => [q[0] + (off || 0), q[1] + (off || 0)]);
+        if (rev) p = p.slice().reverse();
+        onStroke(p); return i;
+      },
+      reset() { S = blank(); seed(); save(); }
+    }
+  };
+})();
