@@ -8,7 +8,7 @@
  * 測試：beam.html?fast = 唔等語音 / 動畫；BeamGame._dbg。
  */
 const BeamGame = (() => {
-  const { CHARS, TYPES, MOVES, COSTS, LV_XP } = self.BEAM;
+  const { CHARS, NUMS, TRACKS, TYPES, MOVES, COSTS, LV_XP } = self.BEAM;
   const $ = (s) => document.querySelector(s);
   const FAST = new URLSearchParams(location.search).has('fast');
   const wait = (ms) => new Promise((r) => setTimeout(r, FAST ? Math.min(ms, 40) : ms));
@@ -24,7 +24,7 @@ const BeamGame = (() => {
 
   // ---------- 記錄 ----------
   const KEY = 'beam.v1';
-  const blank = () => ({ energy: 0, moves: {}, chars: {}, kinds: {}, sessions: 0, lastDay: '', days: 0, type: 'multi', startMiss: 0, dirMiss: 0 });
+  const blank = () => ({ energy: 0, moves: {}, chars: {}, kinds: {}, sessions: 0, lastDay: '', days: 0, type: 'multi', track: 'zi', startMiss: 0, dirMiss: 0 });
   function load() { try { return Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || 'null') || {}); } catch (e) { return blank(); } }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
   let S = load();
@@ -74,7 +74,7 @@ const BeamGame = (() => {
   const TILT_OK = 6;   // 橫 / 直斜幾多度之內先算「直」
   const medCache = new Map();
   function median(st) {
-    if (!medCache.has(st)) medCache.set(st, resample(st.k === 'p' || st.k === 'n' ? smooth(st.p) : st.p, 2));
+    if (!medCache.has(st)) medCache.set(st, resample(st.k === 'p' || st.k === 'n' || st.k === 'c' ? smooth(st.p) : st.p, 2));
     return medCache.get(st);
   }
   function segDist(q, a, b) {
@@ -663,11 +663,13 @@ const BeamGame = (() => {
   }
 
   // ---------- 一局 ----------
+  // 路線：num = 數字 1–20；zi = 評估寫字表先，之後單元六。由頭 5 個開始，每熟一個（升咗級或者寫過 3 次）開多一個
   function choose(n) {
-    const up = CHARS.filter((c) => (S.chars[c.ch] || {}).lv >= 2).length;
-    const pool = CHARS.slice(0, Math.min(CHARS.length, 5 + up));
-    return pool.map((c) => { const r = S.chars[c.ch] || { n: 0, lv: 1 }; return { c, w: r.n + r.lv * 1.5 + CHARS.indexOf(c) * 0.4 + Math.random() * 1.2 }; })
-      .sort((a, b) => a.w - b.w).slice(0, n).map((x) => x.c).sort((a, b) => CHARS.indexOf(a) - CHARS.indexOf(b));
+    const list = TRACKS[S.track] || TRACKS.zi;
+    const up = list.filter((c) => { const r = S.chars[c.ch] || {}; return r.lv >= 2 || r.n >= 3; }).length;
+    const pool = list.slice(0, Math.min(list.length, 5 + up));
+    return pool.map((c) => { const r = S.chars[c.ch] || { n: 0, lv: 1 }; return { c, w: r.n + r.lv * 1.5 + list.indexOf(c) * 0.4 + Math.random() * 1.2 }; })
+      .sort((a, b) => a.w - b.w).slice(0, n).map((x) => x.c).sort((a, b) => list.indexOf(a) - list.indexOf(b));
   }
   let token = 0;
   async function pickType() {
@@ -689,11 +691,12 @@ const BeamGame = (() => {
     b.classList.add('picked');
     await sayMin(['bm_type_' + S.type], 900);
   }
-  async function start() {
+  async function start(track) {
     const tk = ++token;
     epoch++;
+    if (TRACKS[track]) { S.track = track; save(); }
     Object.keys(told).forEach((k) => delete told[k]);
-    await say(['bm_hi']);
+    await say(['bm_hi', { pause: 200 }, 'bm_go_' + S.track]);
     if (tk !== token) return;
     await pickType();
     if (tk !== token) return;
@@ -752,9 +755,9 @@ const BeamGame = (() => {
   }
 
   // ---------- 家長記錄（長按 ⚙ 三秒）----------
-  const KN = { h: '橫', v: '直', p: '撇', n: '捺', d: '點', z: '折 / 鈎' };
+  const KN = { h: '橫', v: '直', p: '撇', n: '捺', d: '點', z: '折 / 鈎', t: '提', c: '彎（數字）' };
   function renderStats() {
-    const rows = CHARS.filter((c) => S.chars[c.ch]).map((c) => { const r = S.chars[c.ch]; return `<tr><td class="c">${c.ch}</td><td>${['', '跟住描', '淨返星', '自己擺'][r.lv]}</td><td>${r.n}</td><td>${(r.sum / r.n).toFixed(1)}</td><td>${r.last}</td></tr>`; }).join('');
+    const rows = TRACKS.zi.concat(NUMS).filter((c) => S.chars[c.ch]).map((c) => { const r = S.chars[c.ch]; return `<tr><td class="c">${c.ch}</td><td>${['', '跟住描', '淨返星', '自己擺'][r.lv]}</td><td>${r.n}</td><td>${(r.sum / r.n).toFixed(1)}</td><td>${r.last}</td></tr>`; }).join('');
     const kinds = Object.keys(KN).filter((k) => S.kinds[k]).map((k) => `<tr><td>${KN[k]}</td><td>${S.kinds[k].good} / ${S.kinds[k].n}</td><td>${Math.round(S.kinds[k].good / S.kinds[k].n * 100)}%</td></tr>`).join('');
     $('#bm-stats .bm-stats-in').innerHTML = `<h2>光線訓練營 · 家長記錄</h2>
       <p>玩咗 ${S.sessions} 局、${S.days} 日。學識招式 ${Object.keys(S.moves).length} / ${MOVES.length}。起筆位錯 ${S.startMiss} 次，方向調轉 ${S.dirMiss} 次。</p>
@@ -772,10 +775,11 @@ const BeamGame = (() => {
   })();
 
   // ---------- 掣 ----------
-  function begin() { Sound.unlock(); Sound.loadRecordings && Sound.loadRecordings(); start(); }
+  function begin(track) { Sound.unlock(); Sound.loadRecordings && Sound.loadRecordings(); start(track); }
   $('#bm-start-hero').innerHTML = heroSvg(S.type, 'cheer');
-  $('#bm-go').addEventListener('pointerdown', begin);
-  $('#bm-again').addEventListener('pointerdown', begin);
+  $('#bm-go-num').addEventListener('pointerdown', () => begin('num'));
+  $('#bm-go-zi').addEventListener('pointerdown', () => begin('zi'));
+  $('#bm-again').addEventListener('pointerdown', () => begin());
   $('#bm-open-book').addEventListener('pointerdown', () => { Sound.unlock(); openBook('start'); });
   $('#bm-end-book').addEventListener('pointerdown', () => openBook('end'));
   $('#bm-book-back').addEventListener('pointerdown', () => { stop(); screen('start'); });
@@ -792,7 +796,7 @@ const BeamGame = (() => {
   return {
     start, stop,
     _dbg: {
-      state: () => S, w: () => W, judge, median, CHARS,
+      state: () => S, w: () => W, judge, median, CHARS, NUMS, TRACKS, choose,
       /** 測試：照住而家要寫嗰筆畫一條（off = 偏移幾多格；rev = 調轉方向） */
       draw(off, rev) {
         if (!W || W.lock) return 'locked';

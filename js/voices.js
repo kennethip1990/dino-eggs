@@ -628,9 +628,11 @@
   clips.bm_locked  = { lang: 'yue', text: '呢招未學識。寫多啲字，儲光能！' };
   clips.bm_all     = { lang: 'yue', text: '所有招式都學識晒喇！你係最勁嘅光之巨人！' };
   clips.bm_idle    = { lang: 'yue', text: '用手指畫條光線啦。' };
+  clips.bm_go_num  = { lang: 'yue', text: '今日寫數字！' };
+  clips.bm_go_zi   = { lang: 'yue', text: '今日寫中文字！' };
   // 字同招式名跟 js/beam-data.js（要喺 voices.js 之前載入；冇載入就冇呢批）
   if (root.BEAM) {
-    root.BEAM.CHARS.forEach(function (c) { clips['bm_ch_' + c.ch] = { lang: 'yue', text: c.say }; });
+    root.BEAM.CHARS.concat(root.BEAM.NUMS || []).forEach(function (c) { clips['bm_ch_' + c.ch] = { lang: 'yue', text: c.say }; });
     root.BEAM.MOVES.forEach(function (m) { clips['bm_' + m.id] = { lang: 'yue', text: m.name + '！' }; });
   }
 

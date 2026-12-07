@@ -57,12 +57,14 @@ body[data-screen="fire"] #bm-fire, body[data-screen="end"] #bm-end, body[data-sc
 .bm-title { font-weight: 900; font-size: clamp(28px, 7vh, 64px); letter-spacing: .1em; text-shadow: 0 0 18px #8fe3ff, 0 3px 0 #2a2f6e; }
 #bm-start-hero, #bm-end-hero { height: 44vh; }
 .bm-start-row { display: flex; align-items: center; gap: 5vw; }
-#bm-go, #bm-again {
+.bm-go, #bm-again {
   width: 22vh; height: 22vh; border-radius: 50%; border: 6px solid #fff; font-size: 11vh; line-height: 1; color: #fff; padding-left: 1.5vh;
   background: radial-gradient(circle at 35% 30%, #ffe27a, #ff8a1a 75%); box-shadow: 0 8px 0 #b85a10, 0 0 40px rgba(255, 216, 74, .7);
   animation: bmbob 1.6s ease-in-out infinite;
 }
 #bm-again { padding-left: 0; font-size: 9vh; }
+.bm-go { padding-left: 0; font-weight: 900; font-size: 9vh; }
+#bm-go-num { font-size: 6.6vh; letter-spacing: -.02em; background: radial-gradient(circle at 35% 30%, #a8f0ff, #2a9ae0 75%); box-shadow: 0 8px 0 #1a5f96, 0 0 40px rgba(143, 227, 255, .7); }
 .bm-round {
   width: 12vh; height: 12vh; min-width: 56px; min-height: 56px; border-radius: 50%; border: 4px solid #fff; font-size: 6vh; line-height: 1;
   display: flex; align-items: center; justify-content: center; text-decoration: none; color: #fff;
