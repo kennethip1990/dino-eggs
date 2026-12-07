@@ -45,6 +45,7 @@
       <div class="card-wrap"><button id="go-time" class="choose" aria-label="恐龍時光機"></button><div class="stickers" data-game="time"></div></div>
       <div class="card-wrap"><button id="go-mon" class="choose" aria-label="Luca 怪獸收集隊"></button><div class="stickers" data-game="mon"></div></div>
       <div class="card-wrap"><button id="go-shop" class="choose" aria-label="怪獸果子店"></button><div class="stickers" data-game="shop"></div></div>
+      <div class="card-wrap"><button id="go-cmn" class="choose" aria-label="普通話怪獸島"></button><div class="stickers" data-game="cmn"></div></div>
       <!-- 3D：赤洲化石獵人（獨立一頁 fossil.html，three.js） -->
       <a id="go-fossil" href="fossil.html" aria-label="赤洲化石獵人 3D">🦕</a>
       <!-- 寫字：光之巨人 Luca · 光線訓練營（獨立一頁 beam.html） -->
@@ -284,6 +285,14 @@
         <div class="row" id="p-shop-info"></div>
         <p class="note">「砌果」= 客人要 N 粒，由貨架拎一盒（十）+ 散果；放多咗會放返一個落去（冇扣），「第一下就啱」= 冇放多咗。「第一下拎散果」= 開頭冇拎盒、由散果開始 → 可能仲係由一數起。「十加幾」= 10 + 3 = ? 揀數字，「揀咗個位數」= 揀咗 3。★ = 10+1、10+2、10+3 排先。圖鑑 / 拍檔同收集隊共用。</p>
         <div class="row"><button id="p-shop-reset" class="danger">重設果子店記錄</button></div>
+      </section>
+
+      <section>
+        <h3>普通話怪獸島（York LKG 普通話口試 2027-01）</h3>
+        <table class="stats"><thead><tr><th>組</th><th>詞語</th><th>聽音揀圖</th><th>講過</th></tr></thead><tbody id="p-cmn-stats"></tbody></table>
+        <div class="row" id="p-cmn-info"></div>
+        <p class="note">考試：老師揀其中一組，小朋友用普通話讀出六個詞。每局玩一組（三組輪住，玩得少嘅排先）：① 逐張聽 → ② 聽音揀圖 ×3（「第一下就啱 / 次數」）→ ③ 小劇場：對不起 / 沒關係 / 謝謝你 喺咩情景講 → ④ 成組跟讀（逐個錄音，讀完播返）。「講過」= 輪到佢講嘅次數（冇判對錯，播返畀佢自己聽）。第一次錄音 Chrome 會問 mic 權限：撳「允許」；唔畀都照玩得。語音用部機嘅普通話 TTS（zh-CN）。</p>
+        <div class="row"><button id="p-cmn-reset" class="danger">重設普通話記錄</button></div>
       </section>
 
       <section>

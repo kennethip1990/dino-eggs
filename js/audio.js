@@ -10,7 +10,7 @@ const Sound = (() => {
   let ctx = null;
   const buffers = {};          // key -> AudioBuffer（有錄音先有）
   let loadPromise = null;
-  const voices = { yue: null, en: null };
+  const voices = { yue: null, en: null, cmn: null };
   let voiceListReady = false;
 
   const queue = [];            // { key } | { pause } | { fn }
@@ -52,7 +52,7 @@ const Sound = (() => {
     if (!('speechSynthesis' in window)) return;
     const list = speechSynthesis.getVoices() || [];
     if (list.length) voiceListReady = true;
-    for (const lang of ['yue', 'en']) {
+    for (const lang of Object.keys(V.langs)) {
       const cfg = V.langs[lang];
       const byLang = (codes) => {
         for (const code of codes) {
@@ -92,7 +92,7 @@ const Sound = (() => {
       u.onend = finish;
       u.onerror = finish;
       // 有啲 engine 唔 fire onend：按字數估時間做保險
-      const est = 1500 + clip.text.length * (clip.lang === 'yue' ? 450 : 150);
+      const est = 1500 + clip.text.length * (clip.lang === 'yue' ? 450 : clip.lang === 'cmn' ? 400 : 150);
       const watchdog = setTimeout(finish, Math.min(est, 8000));
       current = { stop: () => { speechSynthesis.cancel(); finish(); } };
       speechSynthesis.speak(u);
@@ -243,6 +243,7 @@ const Sound = (() => {
         totalKeys: Object.keys(V.clips).length,
         yueVoice: voices.yue ? voices.yue.name + ' (' + voices.yue.lang + ')' : null,
         enVoice: voices.en ? voices.en.name + ' (' + voices.en.lang + ')' : null,
+        cmnVoice: voices.cmn ? voices.cmn.name + ' (' + voices.cmn.lang + ')' : null,
         voiceListReady,
         allVoices: ('speechSynthesis' in window) ? speechSynthesis.getVoices().map((v) => v.lang + ' · ' + v.name) : [],
         ttsSupported: 'speechSynthesis' in window

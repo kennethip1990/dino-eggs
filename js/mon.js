@@ -11,6 +11,12 @@
  * 怪獸果子店（MonGame.start({ game: 'shop' })，同一個畫面 + 共用圖鑑 / 拍檔進度）：
  *   → 一盒 = 十粒果 → ① 砌果 ×3：客人要 N 粒，由貨架拎盒（十）+ 散果，數到啱就畀（太多 = 放返一個落去）
  *   → ② 十加幾 ×2：「10 + 3 = ?」揀數字卡（干擾 = 個位數）→ 每答啱一題都捉怪獸 → 孵蛋 → 圖鑑（24 格）→ 進化
+ * 普通話怪獸島（MonGame.start({ game: 'cmn' })，York LKG 普通話口試：老師揀一組六個詞，用普通話讀出）：
+ *   → 每局一組（三組輪住，玩得少嘅排先）→ ① 認識：六張卡逐張讀（跟工作紙次序）
+ *   → ② 聽音揀圖 ×3：怪獸講普通話，揀啱嗰張卡 → 捉怪獸
+ *   → ③ 小劇場 ×1：對不起 / 沒關係 / 謝謝你 喺咩情景講 → 自己講一次（錄音再播返）→ 捉怪獸
+ *   → ④ 成組讀：我讀一個、你跟一個（逐個錄音）→ 播返成組 → 捉怪獸 → 孵蛋（普通話數一至五）→ 圖鑑 32 格
+ *   冇 mic / 唔畀權限 → 照玩，淨係「跟住大聲講」唔錄音
  * 只加唔扣（同光之巨人 / 時光機一樣）：第一下就啱 = 一粒星 + 有機會捉到閃閃怪獸；答錯冇扣，
  *   幾多粒球答錯 → 示範一次「呢盒係十，十一、十二……」先畀再揀；邊個係答錯 → 讀多次題目；錯兩次啱嗰個發光
  */
@@ -27,12 +33,13 @@ const MonGame = (() => {
   const SHINY_ODDS = 0.25;
 
   // ---------- 記錄（localStorage） ----------
-  const STATS_KEY = { mon: 'monStats.v1', shop: 'shopStats.v1' }, DEX_KEY = 'monDex.v1';
+  const STATS_KEY = { mon: 'monStats.v1', shop: 'shopStats.v1', cmn: 'cmnStats.v1' }, DEX_KEY = 'monDex.v1';
   function load(k, d) { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } }
   function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   const freshDex = () => ({ caught: {}, pals: {}, evo: {}, eggDay: '', sessions: 0, allStars: 0 });
-  let mode = 'mon';   // mon = 收集隊、shop = 果子店
-  const allStats = { mon: load(STATS_KEY.mon, {}), shop: load(STATS_KEY.shop, {}) };
+  let mode = 'mon';   // mon = 收集隊、shop = 果子店、cmn = 普通話怪獸島
+  const freshCmn = () => ({ w: {}, sets: [0, 0, 0], reads: [0, 0, 0] });
+  const allStats = { mon: load(STATS_KEY.mon, {}), shop: load(STATS_KEY.shop, {}), cmn: Object.assign(freshCmn(), load(STATS_KEY.cmn, {})) };
   let stats = allStats.mon;
   let dex = Object.assign(freshDex(), load(DEX_KEY, {}));
   const blankStat = () => ({ count: 0, countOk: 0, which: 0, whichOk: 0, ones: 0, make: 0, makeOk: 0, add: 0, addOk: 0, loose1: 0 });
@@ -66,8 +73,8 @@ const MonGame = (() => {
 
   // ---------- 揀邊隻野生怪獸出現 ----------
   // 每個 game 有自己 12 隻會出現；圖鑑 = 兩邊加埋 24 格
-  const DEX_ALL = U.wild.concat(U.wild2);
-  const POOL = () => mode === 'shop' ? U.wild2 : U.wild;
+  const DEX_ALL = U.wild.concat(U.wild2, U.wild3);
+  const POOL = () => mode === 'shop' ? U.wild2 : mode === 'cmn' ? U.wild3 : U.wild;
   const caughtWild = () => POOL().filter((id) => dex.caught[id]);
   function pickNew() {
     const left = POOL().filter((id) => !dex.caught[id]);
@@ -198,13 +205,14 @@ const MonGame = (() => {
   function start(opts) {
     const tk = ++token;
     Sound.clear();
-    mode = opts && opts.game === 'shop' ? 'shop' : 'mon';
+    mode = opts && (opts.game === 'shop' || opts.game === 'cmn') ? opts.game : 'mon';
     stats = allStats[mode];
     ITEM = mode === 'shop' ? BERRY : BALL;
-    put($('#mon-bg'), mode === 'shop' ? MonArt.shopBackground() : MonArt.background());
+    put($('#mon-bg'), mode === 'shop' ? MonArt.shopBackground() : mode === 'cmn' ? MonArt.cmnBackground() : MonArt.background());
     reset();
     screen.dataset.game = mode;
-    (mode === 'shop' ? runShop : run)(tk, (opts && opts.from) || 1);
+    if (mode === 'cmn') runCmn(tk, (opts && opts.from) || 1, opts && opts.set);
+    else (mode === 'shop' ? runShop : run)(tk, (opts && opts.from) || 1);
   }
 
   async function run(tk, from) {
@@ -804,6 +812,7 @@ const MonGame = (() => {
 
   // ---------- ④ 孵蛋：盒（= 十）+ 撳蛋由十一數落去 ----------
   async function eggRun(tk) {
+    if (mode === 'cmn') return cmnEgg(tk);
     const n = chooseNums('egg', (mode === 'shop' ? U.shop.make : U.nums).filter((x) => x > 10), 1)[0] || 12;
     const daily = dex.eggDay !== today();
     const nw = daily ? pickNew() : null;
@@ -937,7 +946,7 @@ const MonGame = (() => {
     play.replaceChildren();
     play.className = '';
     pose(palEl, 'hop', 1400);
-    await Sound.say([{ pause: 300 }, 'mn_bye']);
+    await Sound.say([{ pause: 300 }, mode === 'cmn' ? 'pt_bye' : 'mn_bye']);
     if (tk !== token) return;
     renderMenu();
     document.body.classList.add('mon-done');
@@ -949,7 +958,7 @@ const MonGame = (() => {
   function renderMenu() {
     const got = DEX_ALL.filter((id) => dex.caught[id]).length;
     const shinies = DEX_ALL.filter((id) => dex.caught[id] && dex.caught[id].shiny).length;
-    document.querySelectorAll('.stickers[data-game="mon"], .stickers[data-game="shop"]').forEach((row) => {
+    document.querySelectorAll('.stickers[data-game="mon"], .stickers[data-game="shop"], .stickers[data-game="cmn"]').forEach((row) => {
     row.replaceChildren();
     const pill = document.createElement('button');
     pill.className = 'mn-pill';
@@ -990,12 +999,462 @@ const MonGame = (() => {
   }
   function closeDex() { const v = document.getElementById('mn-dexview'); if (v) { Sound.clear(); v.remove(); } }
 
+
+  // =====================================================================
+  // ---------- 普通話怪獸島 ----------
+  // =====================================================================
+  const C = U.cmn;
+  const cst = () => allStats.cmn;
+  const saveCmn = () => store(STATS_KEY.cmn, allStats.cmn);
+  const cw = (id) => Object.assign({ hear: 0, hearOk: 0, said: 0 }, cst().w[id]);
+  function cmnRecord(id, kind, firstTry) {
+    const w = cst().w[id] = cw(id);
+    w[kind]++;
+    if (firstTry && kind === 'hear') w.hearOk++;
+    saveCmn();
+  }
+  // 三組輪住：玩得少嘅排先（同數就揀前面嗰組）
+  function pickSet() {
+    const n = cst().sets;
+    let best = 0;
+    for (let i = 1; i < C.sets.length; i++) if ((n[i] || 0) < (n[best] || 0)) best = i;
+    return best;
+  }
+
+  // 錄音：每次錄先開 mic、錄完即刻關（Android 開住 mic 會影響播聲）；冇 mic / 唔畀權限 → 回傳 null，照玩
+  const Mic = (() => {
+    let denied = false, cur = null, live = null;
+    const can = () => !denied && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+    async function rec(ms, stopP) {
+      if (dbg.fakeMic) { await Promise.race([wait(Math.min(ms, 600)), stopP]); return 'fake'; }
+      if (!can()) return null;
+      let stream;
+      try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { denied = true; return null; }
+      return new Promise((resolve) => {
+        const chunks = [];
+        let mr;
+        try { mr = new MediaRecorder(stream); } catch (e) { stream.getTracks().forEach((t) => t.stop()); denied = true; resolve(null); return; }
+        const end = () => { if (mr.state !== 'inactive') try { mr.stop(); } catch (e) {} };
+        live = end;
+        mr.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+        mr.onstop = () => { live = null; stream.getTracks().forEach((t) => t.stop()); resolve(chunks.length ? new Blob(chunks, { type: mr.mimeType || 'audio/webm' }) : null); };
+        mr.start();
+        setTimeout(end, ms);
+        stopP.then(end);
+      });
+    }
+    function play(blob) {
+      return new Promise((res) => {
+        if (!blob || blob === 'fake') return setTimeout(res, blob ? 300 : 0);
+        const url = URL.createObjectURL(blob), a = new Audio(url);
+        let done = false;
+        const fin = () => { if (done) return; done = true; clearTimeout(w); URL.revokeObjectURL(url); if (cur === a) cur = null; res(); };
+        const w = setTimeout(fin, 8000);
+        a.onended = fin; a.onerror = fin;
+        cur = a;
+        a.play().catch(fin);
+      });
+    }
+    function halt() { if (cur) { try { cur.pause(); } catch (e) {} cur = null; } if (live) live(); }
+    return { can, rec, play, halt, get denied() { return denied; } };
+  })();
+
+  // 一張詞語卡：圖 + 拼音 + 字（似工作紙咁）
+  function picMarkup(w) {
+    if (w.pic === 'pencilL' || w.pic === 'pencilS') return `<span class="pt-pic pt-svg">${MonArt.pencil(w.pic === 'pencilL')}</span>`;
+    return `<span class="pt-pic"></span>`;
+  }
+  function wordCard(id, tag, cls) {
+    const w = C.words[id];
+    const c = document.createElement(tag || 'div');
+    c.className = 'pt-card' + (cls ? ' ' + cls : '');
+    c.dataset.id = id;
+    put(c, `${picMarkup(w)}<span class="pt-py"></span><span class="pt-zh"></span>`);
+    if (!w.pic.startsWith('pencil')) c.querySelector('.pt-pic').textContent = w.pic;
+    c.querySelector('.pt-py').textContent = w.py;
+    c.querySelector('.pt-zh').textContent = w.zh;
+    return c;
+  }
+  const zhKey = (id) => 'zh_' + id;
+
+  async function runCmn(tk, from, forceSet) {
+    sessionNew = [];
+    fails = 0;
+    planCatches();
+    const si = forceSet ? Math.min(Math.max(+forceSet, 1), C.sets.length) - 1 : pickSet();
+    const set = C.sets[si];
+    screen.dataset.set = si + 1;
+    Sound.sfx.whoosh();
+    await wait(700);
+    if (tk !== token) return;
+    await Sound.say(['pt_hi', { pause: 250 }, 'pt_rule', { pause: 300 }]);
+    if (tk !== token) return;
+    await pickPal(tk);
+    if (tk !== token) return;
+    buildMeter(STARS);
+    await Sound.say([{ pause: 200 }, 'pt_set_' + (si + 1), { pause: 250 }]);
+    if (tk !== token) return;
+    let ci = 0;
+    if (from <= 1) {
+      await learnSet(tk, set);
+      if (tk !== token) return;
+    }
+    if (from <= 2) {
+      // 禮貌用語留畀小劇場；其餘 5 個揀 3 個，未熟（第一下就啱 < 2 次）排先
+      const pool = shuffle(set.slice(0, -1)).sort((a, b) => Math.min(cw(a).hearOk, 2) - Math.min(cw(b).hearOk, 2));
+      await Sound.say([{ pause: 200 }, 'pt_hear', { pause: 250 }]);
+      for (const id of pool.slice(0, C.hear)) {
+        if (tk !== token) return;
+        const first = await askHear(id, set, tk);
+        if (tk !== token) return;
+        await catchOne(tk, nextWild(ci++), first);
+      }
+    } else ci = C.hear;
+    if (tk !== token) return;
+    if (from <= 3) {
+      const first = await skit(C.skits[si], tk);
+      if (tk !== token) return;
+      await catchOne(tk, nextWild(ci++), first);
+    } else ci = C.hear + 1;
+    if (tk !== token) return;
+    if (from <= 4) {
+      await readAll(set, si, tk);
+      if (tk !== token) return;
+      await catchOne(tk, nextWild(ci++), true);
+    }
+    if (tk !== token) return;
+    cst().sets[si] = (cst().sets[si] || 0) + 1;
+    saveCmn();
+    await wrapUp(tk);
+  }
+
+  // ① 認識：六張卡逐張彈出 + 讀（工作紙次序）
+  async function learnSet(tk, set) {
+    play.className = 'mode-pt pt-learn';
+    const grid = document.createElement('div');
+    grid.className = 'pt-grid';
+    const cards = set.map((id) => wordCard(id, 'button', 'hidden'));
+    // 撳返任何一張都會再讀
+    cards.forEach((c) => c.addEventListener('pointerdown', (ev) => { ev.preventDefault(); if (tk !== token || c.classList.contains('hidden') || Sound.isBusy()) return; restart(c, 'lit'); Sound.say([zhKey(c.dataset.id)]); }));
+    grid.append(...cards);
+    play.replaceChildren(grid);
+    await Sound.say([{ pause: 200 }, 'pt_learn', { pause: 300 }]);
+    for (const c of cards) {
+      if (tk !== token) return;
+      c.classList.remove('hidden');
+      restart(c, 'in');
+      Sound.sfx.pop();
+      await sayMin([{ pause: 250 }, { fn: () => restart(c, 'lit') }, zhKey(c.dataset.id), { pause: 450 }], 1500);
+    }
+    if (tk !== token) return;
+    await wait(400);
+    play.replaceChildren();
+  }
+
+  // ② 聽音揀圖：3 張卡（目標 + 同組 2 張），淨係有圖 + 字；答錯冇扣，要聽多次先畀再撳
+  function askHear(id, set, tk) {
+    return new Promise((resolve) => {
+      play.className = 'mode-pt pt-hear';
+      const others = shuffle(set.filter((x) => x !== id)).slice(0, 2);
+      const row = document.createElement('div');
+      row.className = 'pt-row';
+      const prompt = ['pt_which', { pause: 80 }, zhKey(id)];
+      let misses = 0, done = false;
+      arm();
+      const btns = shuffle([id, ...others]).map((x, i) => {
+        const b = wordCard(x, 'button', 'choice');
+        b.style.animationDelay = i * 110 + 'ms';
+        b.addEventListener('pointerdown', (ev) => {
+          ev.preventDefault();
+          if (done || lock || tk !== token) return;
+          if (x === id) {
+            done = true;
+            clearTimeout(idleTimer);
+            dbg.target = null;
+            Sound.clear();
+            btns.forEach((y) => { y.classList.remove('hint'); if (y !== b) y.classList.add('fade'); });
+            restart(b, 'right');
+            cmnRecord(id, 'hear', misses === 0);
+            if (misses === 0) gainStar(b);
+            Sound.sfx.pop();
+            pose(palEl, 'hop', 800);
+            Sound.say([{ pause: 200 }, zhKey(id), { pause: 250 }, praise(), { pause: 250 }]).then(() => resolve(misses === 0));
+          } else {
+            misses++;
+            restart(b, 'wiggle');
+            Sound.sfx.soft();
+            Sound.clear();
+            lock = true;
+            const my = ++armId;
+            // 讀埋佢撳咗嗰張係咩，再聽多次題目
+            Sound.say([{ pause: 200 }, zhKey(x), { pause: 350 }, 'pt_look', { pause: 150 }, zhKey(id)]).then(() => { if (armId === my) lock = false; });
+            if (misses >= 2) btns.find((y) => y.dataset.id === id).classList.add('hint');
+          }
+        });
+        row.appendChild(b);
+        return b;
+      });
+      play.replaceChildren(row);
+      dbg.target = btns.find((y) => y.dataset.id === id);
+      Sound.say([{ pause: 200 }, ...prompt]);
+      armIdle(() => Sound.say(prompt));
+    });
+  }
+
+  // 錄音掣：一個大咪，個圈慢慢行完 = 錄完；撳一下 = 講完
+  async function sayAndRecord(tk, holder, ms) {
+    const mic = document.createElement('button');
+    mic.className = 'pt-mic';
+    mic.setAttribute('aria-label', '講完');
+    put(mic, `<span class="pt-ring"></span><span class="pt-mic-i">🎤</span>`);
+    mic.style.setProperty('--ms', ms + 'ms');
+    holder.appendChild(mic);
+    restart(mic, 'in');
+    let stopNow;
+    const stopP = new Promise((r) => { stopNow = r; });
+    mic.addEventListener('pointerdown', (ev) => { ev.preventDefault(); if (mic.classList.contains('rec')) stopNow(); });
+    dbg.target = mic;
+    let blob = null;
+    if (Mic.can() || dbg.fakeMic) {
+      const p = Mic.rec(ms, stopP);
+      mic.classList.add('rec');
+      Sound.sfx.click();
+      blob = await p;
+    }
+    if (!blob) {
+      // 冇 mic：照樣俾佢講，個圈行完就繼續
+      mic.classList.add('rec', 'nomic');
+      await Promise.race([wait(ms), stopP]);
+    }
+    dbg.target = null;
+    if (tk !== token) return null;
+    mic.classList.remove('rec');
+    mic.classList.add('done');
+    return blob;
+  }
+
+  // ③ 小劇場：情景 → 揀講邊句（2 張卡）→ 怪獸回應 → 自己講一次（錄音播返）
+  function skit(sk, tk) {
+    return new Promise((resolve) => {
+      play.className = 'mode-pt pt-skit';
+      const mon = pick(U.wild3);
+      const scene = document.createElement('div');
+      scene.className = 'pt-scene';
+      put(scene, `<div class="pt-smon">${MonArt.monster(mon)}</div><div class="pt-prop"></div>`);
+      scene.querySelector('.pt-prop').textContent = sk.prop;
+      if (sk.fallen) scene.querySelector('.pt-prop').classList.add('fallen');
+      const row = document.createElement('div');
+      row.className = 'pt-row two';
+      play.replaceChildren(scene, row);
+      restart(scene, 'in');
+      Sound.sfx.bubble();
+      const smon = scene.querySelector('.pt-smon');
+      if (sk.prop === '💥') restart(smon, 'bump');
+      let misses = 0, done = false;
+      const ask = () => [...sk.ask.flatMap((k) => [k, { pause: 150 }])];
+      const btns = shuffle([sk.ans, sk.alt]).map((x, i) => {
+        const b = wordCard(x, 'button', 'choice');
+        b.style.animationDelay = i * 140 + 'ms';
+        b.addEventListener('pointerdown', async (ev) => {
+          ev.preventDefault();
+          if (done || lock || tk !== token) return;
+          if (x === sk.ans) {
+            done = true;
+            clearTimeout(idleTimer);
+            dbg.target = null;
+            Sound.clear();
+            btns.forEach((y) => { y.classList.remove('hint'); if (y !== b) y.classList.add('fade'); });
+            restart(b, 'right');
+            if (misses === 0) gainStar(b);
+            Sound.sfx.pop();
+            await Sound.say([{ pause: 200 }, zhKey(x), { pause: 300 }, { fn: () => { restart(smon, 'happy'); Sound.sfx.hatch(); } }, sk.reply, { pause: 300 }]);
+            if (tk !== token) return;
+            // 自己講一次
+            await Sound.say(['pt_say_it', { pause: 200 }, zhKey(x), { pause: 200 }]);
+            if (tk !== token) return;
+            const blob = await sayAndRecord(tk, row, 3200);
+            if (tk !== token) return;
+            cmnRecord(x, 'said');
+            if (blob) {
+              await Sound.say([{ pause: 200 }, 'pt_listen']);
+              if (tk !== token) return;
+              restart(b, 'lit');
+              await Mic.play(blob);
+              if (tk !== token) return;
+            }
+            await Sound.say([{ pause: 200 }, 'pt_good', { pause: 300 }]);
+            resolve(misses === 0);
+          } else {
+            misses++;
+            restart(b, 'wiggle');
+            Sound.sfx.soft();
+            Sound.clear();
+            lock = true;
+            const my = ++armId;
+            Sound.say([{ pause: 200 }, 'pt_sk_wrong', { pause: 200 }, ...ask()]).then(() => { if (armId === my) lock = false; });
+            if (misses >= 2) btns.find((y) => y.dataset.id === sk.ans).classList.add('hint');
+          }
+        });
+        row.appendChild(b);
+        return b;
+      });
+      dbg.target = btns.find((y) => y.dataset.id === sk.ans);
+      lock = true;
+      const my = ++armId;
+      // 讀情景 → 逐張卡讀一次（等佢知兩句點讀）→ 先畀撳
+      Sound.say([{ pause: 300 }, ...ask(), { pause: 200 }, ...btns.flatMap((b) => [{ fn: () => restart(b, 'lit') }, zhKey(b.dataset.id), { pause: 350 }])])
+        .then(() => { if (armId === my) lock = false; });
+      armIdle(() => Sound.say(ask()), 14000);
+    });
+  }
+
+  // ④ 成組讀：工作紙一行咁排；我讀一個 → 到你（錄音）→ 下一個；讀完播返成組
+  async function readAll(set, si, tk) {
+    play.className = 'mode-pt pt-all';
+    const sheet = document.createElement('div');
+    sheet.className = 'pt-sheet';
+    const cards = set.map((id) => wordCard(id, 'div'));
+    sheet.append(...cards);
+    const micRow = document.createElement('div');
+    micRow.className = 'pt-microw';
+    play.replaceChildren(sheet, micRow);
+    restart(sheet, 'in');
+    await Sound.say([{ pause: 200 }, 'pt_all', { pause: 300 }]);
+    if (tk !== token) return;
+    const blobs = [];
+    for (let i = 0; i < cards.length; i++) {
+      const c = cards[i], id = set[i];
+      cards.forEach((x) => x.classList.remove('now'));
+      c.classList.add('now');
+      await Sound.say([zhKey(id), { pause: 150 }, ...(i === 0 ? ['pt_you', { pause: 100 }] : [])]);
+      if (tk !== token) return;
+      micRow.replaceChildren();
+      const ms = 2200 + C.words[id].zh.length * 450;
+      const blob = await sayAndRecord(tk, micRow, ms);
+      if (tk !== token) return;
+      blobs.push(blob);
+      cmnRecord(id, 'said');
+      c.classList.add('ok');
+      Sound.sfx.pop();
+    }
+    cards.forEach((x) => x.classList.remove('now'));
+    micRow.replaceChildren();
+    if (blobs.some(Boolean)) {
+      await Sound.say([{ pause: 300 }, 'pt_all_play', { pause: 200 }]);
+      for (let i = 0; i < cards.length; i++) {
+        if (tk !== token) return;
+        if (!blobs[i]) continue;
+        cards.forEach((x) => x.classList.remove('now'));
+        cards[i].classList.add('now');
+        await Mic.play(blobs[i]);
+        await wait(150);
+      }
+      cards.forEach((x) => x.classList.remove('now'));
+    }
+    if (tk !== token) return;
+    cst().reads[si] = (cst().reads[si] || 0) + 1;
+    saveCmn();
+    gainStar(sheet);
+    restart(sheet, 'glow');
+    Sound.sfx.hatch();
+    pose(palEl, 'hop', 900);
+    await sayMin([{ pause: 200 }, 'pt_all_done', { pause: 300 }], 1800);
+    if (tk !== token) return;
+    play.replaceChildren();
+  }
+
+  // 孵蛋（普通話島）：撳五下，用普通話數一至五
+  async function cmnEgg(tk) {
+    const n = C.eggTaps || 5;
+    const daily = dex.eggDay !== today();
+    const nw = daily ? pickNew() : null;
+    const id = nw || (caughtWild().length ? pick(caughtWild()) : pick(POOL()));
+    const shiny = !nw && Math.random() < 0.3;
+    play.className = 'mode-egg';
+    const wrap = document.createElement('div');
+    wrap.className = 'mn-eggrow';
+    const egg = document.createElement('button');
+    egg.className = 'mn-egg';
+    egg.setAttribute('aria-label', '撳蛋');
+    put(egg, MonArt.egg());
+    const goal = document.createElement('div');
+    goal.className = 'mn-goal pt-count';
+    wrap.append(egg);
+    play.replaceChildren(goal, wrap);
+    restart(wrap, 'in');
+    Sound.sfx.bubble();
+    await Sound.say([{ pause: 200 }, 'mn_egg', { pause: 250 }, 'pt_egg_rule', { pause: 200 }]);
+    if (tk !== token) return;
+    const NUM = ['一', '二', '三', '四', '五'];
+    await new Promise((resolve) => {
+      let c = 0;
+      const tap = (ev) => {
+        ev.preventDefault();
+        if (tk !== token || c >= n) return;
+        clearTimeout(idleTimer);
+        c++;
+        egg.classList.remove('tap-hint');
+        restart(egg, 'wob');
+        goal.textContent = NUM[c - 1] || String(c);
+        restart(goal, 'in');
+        Sound.sfx.pop();
+        Sound.say(['zhn_' + c]);
+        if (c < n) { armIdle(() => restart(egg, 'tap-hint'), 6000); return; }
+        egg.removeEventListener('pointerdown', tap);
+        dbg.target = null;
+        resolve();
+      };
+      egg.addEventListener('pointerdown', tap);
+      dbg.target = egg;
+      armIdle(() => restart(egg, 'tap-hint'), 6000);
+    });
+    if (tk !== token) return;
+    await Promise.race([Sound.whenIdle(), wait(1500)]);
+    if (tk !== token) return;
+    egg.classList.add('crack');
+    Sound.sfx.thump();
+    await wait(700);
+    if (tk !== token) return;
+    egg.classList.add('open');
+    burstAt(center(egg), true);
+    Sound.sfx.hatch();
+    const r = addToDex(id, shiny);
+    if (nw) { dex.eggDay = today(); saveDex(); }
+    const born = document.createElement('div');
+    born.className = 'mn-born' + (shiny ? ' is-shiny' : '');
+    put(born, MonArt.monster(id, { shiny }));
+    egg.appendChild(born);
+    pose(palEl, 'hop', 900);
+    await sayMin(['mn_hatch', { pause: 200 }, 'mn_n_' + id, { pause: 200 }, ...(shiny ? ['mn_shiny', { pause: 200 }] : []), ...(r.isNew ? ['mn_new', { pause: 200 }] : []), ...(nw ? ['mn_daily', { pause: 200 }] : [])], 2400);
+    if (tk !== token) return;
+    play.replaceChildren();
+  }
+
+  // 家長區：每個詞 聽音揀圖（第一下就啱 / 次數）+ 講過幾多次
+  function renderCmnStats(tbody, info) {
+    tbody.replaceChildren();
+    const S = cst();
+    C.sets.forEach((set, si) => set.forEach((id, j) => {
+      const w = Object.assign({ hear: 0, hearOk: 0, said: 0 }, S.w[id]);
+      const tr = document.createElement('tr');
+      const cols = [j === 0 ? '第' + (si + 1) + '組' : '', C.words[id].zh + '（' + C.words[id].py + '）', j === set.length - 1 ? '小劇場' : (w.hear ? w.hearOk + ' / ' + w.hear : '—'), w.said ? w.said + ' 次' : '—'];
+      for (const v of cols) { const td = document.createElement('td'); td.textContent = v; tr.appendChild(td); }
+      tbody.appendChild(tr);
+    }));
+    if (info) {
+      const st = Sound.status();
+      info.textContent = '每組玩咗：' + C.sets.map((_, i) => '第' + (i + 1) + '組 ' + (S.sets[i] || 0) + ' 次（成組讀 ' + (S.reads[i] || 0) + ' 次）').join('、') +
+        '　｜ 普通話語音：' + (st.cmnVoice || '⚠️ 搵唔到 zh-CN 語音（會用系統預設）') + '　｜ 錄音：' + (Mic.can() ? '✅ 可以用' : Mic.denied ? '⚠️ 冇權限（照玩，唔錄音）' : '⚠️ 部機唔支援');
+    }
+  }
+
   // ---------- 家長區 ----------
-  function stop() { token++; clearTimeout(idleTimer); closeDex(); document.querySelectorAll('.mn-fly').forEach((e) => e.remove()); }
+  function stop() { token++; clearTimeout(idleTimer); closeDex(); Mic.halt(); document.querySelectorAll('.mn-fly').forEach((e) => e.remove()); }
   addEventListener('panel-open', () => { if (document.body.dataset.screen === 'mon') stop(); });
   addEventListener('panel-close', (e) => { if (e.detail === 'mon' && !document.body.classList.contains('mon-done')) start({ game: mode }); });
 
   function renderStats(tbody, info, game) {
+    if (game === 'cmn') return renderCmnStats(tbody, info);
     const shop = game === 'shop', S = allStats[shop ? 'shop' : 'mon'];
     tbody.replaceChildren();
     const f = (s, k) => s[k] ? s[k + 'Ok'] + ' / ' + s[k] : '—';
@@ -1020,6 +1479,7 @@ const MonGame = (() => {
     }
   }
   function resetStats(game) {
+    if (game === 'cmn') { allStats.cmn = freshCmn(); store(STATS_KEY.cmn, allStats.cmn); if (mode === 'cmn') stats = allStats.cmn; return; }
     const g = game === 'shop' ? 'shop' : 'mon';
     allStats[g] = {};
     if (mode === g) stats = allStats[g];

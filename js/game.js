@@ -101,6 +101,7 @@
   put($('#go-time'), `<div class="choose-art">${TimeArt.icon()}</div>`);
   put($('#go-mon'), `<div class="choose-art">${MonArt.icon()}</div>`);
   put($('#go-shop'), `<div class="choose-art">${MonArt.shopIcon()}</div>`);
+  put($('#go-cmn'), `<div class="choose-art">${MonArt.cmnIcon()}</div>`);
   $('#go-dino').addEventListener('click', () => { prepare(); setScreen('start'); });
   $('#go-hero').addEventListener('click', async () => {
     prepare();
@@ -183,6 +184,11 @@
     prepare();
     await Promise.race([Sound.loadRecordings(), wait(1500)]);
     MonGame.start({ game: 'shop' });
+  });
+  $('#go-cmn').addEventListener('click', async () => {
+    prepare();
+    await Promise.race([Sound.loadRecordings(), wait(1500)]);
+    MonGame.start({ game: 'cmn' });
   });
 
   // 撳貼紙 / 家長區預覽：淨係播特別BB 嗰段
@@ -697,6 +703,11 @@
     MonGame.resetStats('shop');
     renderPanel();
   });
+  $('#p-cmn-reset').addEventListener('click', () => {
+    if (!confirm('重設普通話怪獸島記錄？（圖鑑唔會清）')) return;
+    MonGame.resetStats('cmn');
+    renderPanel();
+  });
   $('#p-mon-dex-reset').addEventListener('click', () => {
     if (!confirm('清空 Luca 嘅怪獸圖鑑同拍檔進化？（清咗就冇得返）')) return;
     MonGame.resetDex();
@@ -732,6 +743,7 @@
     TimeGame.renderStats($('#p-time-stats'), $('#p-time-info'));
     MonGame.renderStats($('#p-mon-stats'), $('#p-mon-info'));
     MonGame.renderStats($('#p-shop-stats'), $('#p-shop-info'), 'shop');
+    MonGame.renderStats($('#p-cmn-stats'), $('#p-cmn-info'), 'cmn');
     PartyGame.renderVoices($('#p-party-voices'));
     SnakeGame.renderPanel($('#p-snake-group'), $('#p-snake-mode'), $('#p-snake-info'));
     const NAME = { dino: '恐龍', hero: '英雄', rex: 'Super Rex', snake: '貪食蛇', party: '派對', jedi: 'Jedi', mecha: 'Mecha-Rex', robo: '機甲', light: '光之巨人', time: '時光機' };
@@ -819,6 +831,7 @@
     else if (g === 'timeplay') TimeGame.start({ from: +id || 1 });
     else if (g === 'monplay') MonGame.start({ from: +id || 1 });
     else if (g === 'shopplay') MonGame.start({ game: 'shop', from: +id || 1 });
+    else if (g === 'cmnplay') MonGame.start({ game: 'cmn', from: +id || 1, set: +((/[?&]set=(\d)/.exec(location.search) || [])[1]) || 0 });
     else if (g === 'sticker') Rewards.celebrate('hero', id || 'cloud', 'yue');
     else if (g.startsWith('stk_')) Rewards.celebrate(g.slice(4), id, 'en');
   }, 300);

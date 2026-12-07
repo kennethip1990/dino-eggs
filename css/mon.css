@@ -282,3 +282,85 @@ body.mon-done #mon-again { opacity: 1; pointer-events: auto; }
   #mon-play.mode-count.eq .mn-group.big .mn-box, #mon-play.mode-count.eq .mn-group.big .mn-loose { --s: 7.5vw; }
 }
 #mon-screen[data-game="shop"] #mon-meter { background: rgba(255,255,255,.75); }
+
+/* =====================================================================
+   普通話怪獸島（York LKG 普通話口試）
+   ===================================================================== */
+/* 主選單：13 張卡 = 7 + 6（直向 3 + 3 + 3 + 3 + 1） */
+#menu-screen { grid-template-columns: repeat(14, calc(var(--card) / 2 + 1vw)); --card: min(11.8vw, 30vh); }
+#menu-screen .card-wrap:nth-child(8) { grid-column: 2 / span 2; }
+@media (orientation: portrait) {
+  #menu-screen { grid-template-columns: repeat(6, calc(var(--card) / 2 + 1.5vw)); --card: min(28vw, 14.5vh); }
+  #menu-screen .card-wrap:nth-child(8) { grid-column: auto / span 2; }
+  #menu-screen .card-wrap:nth-child(13) { grid-column: 3 / span 2; }
+}
+#go-cmn { background: rgba(110,100,210,.85); animation-delay: -2s; }
+#go-cmn .choose-art { margin: -6%; width: 112%; height: 112%; }
+.stickers[data-game="cmn"] { justify-content: center; }
+/* 圖鑑 32 格 = 8 × 4：細少少 */
+.mn-dexcell .dx-art { width: 9.6vh; height: 9.6vh; }
+
+#mon-screen[data-game="cmn"] #mon-meter { background: rgba(255,255,255,.2); }
+
+/* 詞語卡：圖 + 拼音 + 字（似工作紙） */
+.pt-card { display: grid; justify-items: center; align-content: center; gap: .3vh; padding: 1.2vh 1.8vh 1.4vh; min-width: 19vh; background: #fff; border: 6px solid #fff; border-radius: 24px; box-shadow: 0 8px 0 rgba(0,0,0,.18); color: #3b3247; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: transform .25s, border-color .25s, box-shadow .25s; }
+.pt-card.hidden { visibility: hidden; }
+.pt-card.in, .pt-card.choice { animation: cardin .45s cubic-bezier(.3,1.6,.5,1) both; }
+.pt-card.lit { animation: ptlit .7s ease-out; }
+.pt-card.right { animation: cardright .6s ease-out; border-color: #7fd6a0; }
+.pt-card:active { transform: scale(.96); }
+@keyframes ptlit { 40% { transform: scale(1.1); box-shadow: 0 0 0 8px #ffe680, 0 0 30px #ffe680; } }
+.pt-pic { display: grid; place-items: center; height: 11vh; font-size: 9.5vh; line-height: 1; font-family: "Apple Color Emoji", "Noto Color Emoji", "Segoe UI Emoji", sans-serif; }
+.pt-pic.pt-svg { width: 22vh; }
+.pt-pic.pt-svg svg { width: 100%; display: block; }
+.pt-py { font: 700 clamp(14px, 2.9vh, 32px)/1.15 system-ui, "Helvetica Neue", Arial, sans-serif; color: #6a5ad0; white-space: nowrap; }
+.pt-zh { font: 900 clamp(26px, 6.6vh, 72px)/1.1 system-ui, "PingFang HK", "Noto Sans TC", sans-serif; letter-spacing: .12em; white-space: nowrap; }
+
+/* ① 認識：3 × 2 */
+.pt-grid { display: grid; grid-template-columns: repeat(3, auto); gap: 2.4vh; }
+/* ② 聽音揀圖 / ③ 小劇場 */
+.pt-row { display: flex; gap: 3vh; justify-content: center; align-items: center; }
+.pt-row .pt-card { min-width: 24vh; padding: 2vh 2.4vh; }
+.pt-hear .pt-py { display: none; }   /* 揀圖：淨係圖 + 字，唔使睇拼音 */
+.pt-scene { display: flex; align-items: flex-end; gap: 1vh; }
+.pt-scene.in { animation: cardin .5s cubic-bezier(.3,1.6,.5,1) both; }
+.pt-smon { width: 26vh; height: 26vh; }
+.pt-smon svg { width: 100%; height: 100%; display: block; overflow: visible; animation: cfloat 2.6s ease-in-out infinite; }
+.pt-smon.bump { animation: ptbump .6s ease-out; }
+.pt-smon.happy svg { animation: bbhop .45s ease-in-out 3; }
+@keyframes ptbump { 30% { transform: translateX(6vh) rotate(8deg); } 60% { transform: translateX(-1vh) rotate(-4deg); } }
+.pt-prop { font-size: 11vh; line-height: 1; margin-bottom: 2vh; font-family: "Apple Color Emoji", "Noto Color Emoji", sans-serif; }
+
+/* ④ 成組讀：好似工作紙一行 */
+.pt-sheet { display: grid; grid-template-columns: repeat(3, auto); gap: 1.6vh; padding: 2vh; border-radius: 26px; background: rgba(255,255,255,.3); }
+.pt-sheet.in { animation: cardin .5s cubic-bezier(.3,1.6,.5,1) both; }
+.pt-sheet.glow { animation: mnglow .9s ease-out; }
+.pt-sheet .pt-card { min-width: 17vh; padding: .8vh 1.4vh 1vh; }
+.pt-sheet .pt-pic { height: 7.5vh; font-size: 6.6vh; }
+.pt-sheet .pt-pic.pt-svg { width: 16vh; }
+.pt-sheet .pt-zh { font-size: clamp(22px, 5.4vh, 60px); }
+.pt-sheet .pt-card.now { border-color: #ffd23e; transform: scale(1.1); box-shadow: 0 0 0 6px #ffe680, 0 0 30px #ffe680; }
+.pt-sheet .pt-card.ok { border-color: #7fd6a0; }
+.pt-microw { min-height: 17vh; display: grid; place-items: center; }
+
+/* 錄音掣：個圈行完 = 錄完，撳 = 講完 */
+@property --ptp { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
+.pt-mic { position: relative; width: 15vh; height: 15vh; border-radius: 50%; border: 6px solid #fff; background: #ff8fb8; display: grid; place-items: center; box-shadow: 0 8px 0 rgba(0,0,0,.18); touch-action: manipulation; -webkit-tap-highlight-color: transparent; flex: none; }
+.pt-mic.in { animation: cardin .4s cubic-bezier(.3,1.6,.5,1) both; }
+.pt-mic .pt-mic-i { font-size: 7vh; line-height: 1; font-family: "Apple Color Emoji", "Noto Color Emoji", sans-serif; }
+.pt-mic .pt-ring { position: absolute; inset: -16px; border-radius: 50%; background: conic-gradient(#ffd23e var(--ptp), rgba(255,255,255,.35) 0); -webkit-mask: radial-gradient(circle, transparent 64%, #000 65%); mask: radial-gradient(circle, transparent 64%, #000 65%); }
+.pt-mic.rec { background: #ff5a6e; }
+.pt-mic.rec .pt-mic-i { animation: ptpulse .9s ease-in-out infinite; }
+.pt-mic.rec .pt-ring { animation: ptring var(--ms, 3000ms) linear forwards; }
+.pt-mic.done { opacity: .45; transition: opacity .3s; }
+@keyframes ptring { to { --ptp: 100%; } }
+@keyframes ptpulse { 50% { transform: scale(1.18); } }
+
+/* 孵蛋：普通話數字 */
+.mn-goal.pt-count { min-height: 1.1em; font-family: system-ui, "PingFang HK", "Noto Sans TC", sans-serif; }
+.mn-goal.pt-count.in { animation: cardin .35s cubic-bezier(.3,1.6,.5,1) both; }
+@media (orientation: portrait) {
+  .pt-grid, .pt-sheet { grid-template-columns: repeat(2, auto); }
+  .pt-row { flex-wrap: wrap; }
+}
+.pt-prop.fallen { transform: rotate(115deg) translate(2vh, -1vh); }

@@ -634,6 +634,38 @@
     root.BEAM.MOVES.forEach(function (m) { clips['bm_' + m.id] = { lang: 'yue', text: m.name + '！' }; });
   }
 
+  // ---- 普通話怪獸島（York LKG 普通話口試：三組詞語；指示用廣東話，詞語用普通話 zh-CN）----
+  if (root.MON_UNIT && root.MON_UNIT.cmn) {
+    const W = root.MON_UNIT.cmn.words;
+    for (const id of Object.keys(W)) clips['zh_' + id] = { lang: 'cmn', text: W[id].tts };
+  }
+  ['一', '二', '三', '四', '五'].forEach(function (t, i) { clips['zhn_' + (i + 1)] = { lang: 'cmn', text: t }; });
+  clips.zhm_xiexie  = { lang: 'cmn', text: '谢谢！' };
+  clips.zhm_bukeqi  = { lang: 'cmn', text: '不客气！' };
+  clips.pt_hi       = { lang: 'yue', text: '嘩！呢度係普通話怪獸島！呢度啲怪獸識講普通話㗎！' };
+  clips.pt_rule     = { lang: 'yue', text: '聽清楚怪獸講咩，第一下就答啱，就有粒星星！' };
+  clips.pt_set_1    = { lang: 'yue', text: '今日去第一組島！' };
+  clips.pt_set_2    = { lang: 'yue', text: '今日去第二組島！' };
+  clips.pt_set_3    = { lang: 'yue', text: '今日去第三組島！' };
+  clips.pt_learn    = { lang: 'yue', text: '先聽吓今日六個詞語，普通話點講。' };
+  clips.pt_hear     = { lang: 'yue', text: '怪獸講普通話，你搵啱嗰張卡，就可以捉佢！' };
+  clips.pt_which    = { lang: 'yue', text: '邊張係：' };
+  clips.pt_look     = { lang: 'yue', text: '咦？唔係喎。聽多次：' };
+  clips.pt_sk1      = { lang: 'yue', text: '哎呀！你唔小心撞跌咗怪獸嘅雪糕！你要同佢講咩呀？' };
+  clips.pt_sk2a     = { lang: 'yue', text: '怪獸唔小心撞到你，佢同你講：' };
+  clips.pt_sk2b     = { lang: 'yue', text: '你要答佢咩呀？' };
+  clips.pt_sk3      = { lang: 'yue', text: '怪獸送咗粒草莓畀你！你要同佢講咩呀？' };
+  clips.pt_sk_wrong = { lang: 'yue', text: '咦？好似唔啱講呢句喎。再諗吓：' };
+  clips.pt_say_it   = { lang: 'yue', text: '啱喇！而家你大聲講一次！' };
+  clips.pt_you      = { lang: 'yue', text: '到你講！' };
+  clips.pt_listen   = { lang: 'yue', text: '聽吓你自己講！' };
+  clips.pt_good     = { lang: 'yue', text: '講得好好！' };
+  clips.pt_all      = { lang: 'yue', text: '最後，好似老師考試咁，成組六個詞語讀出嚟！我讀一個，你跟住讀一個！' };
+  clips.pt_all_play = { lang: 'yue', text: '聽吓你成組讀得點！' };
+  clips.pt_all_done = { lang: 'yue', text: '成組讀晒！好似真係考試咁！好犀利！' };
+  clips.pt_egg_rule = { lang: 'yue', text: '撳五下蛋，用普通話數！' };
+  clips.pt_bye      = { lang: 'yue', text: '多謝你嚟普通話怪獸島！記得同老師講普通話呀！拜拜！' };
+
   root.VOICES = {
     audioDir: 'audio/',
     ext: '.mp3',
@@ -641,7 +673,9 @@
     langs: {
       // match 時會將 _ 轉 -、全部細楷再比較；Android 有時報 yue-HK / zh_HK
       yue: { ttsLang: 'zh-HK', match: ['zh-hk', 'yue-hk', 'yue', 'zh-yue'], nameHints: ['cantonese', '粵', '廣東'], rate: 0.85, pitch: 1.1 },
-      en:  { ttsLang: 'en-GB', match: ['en-gb'], fallbackMatch: ['en'],    nameHints: [],                           rate: 0.9,  pitch: 1.1 }
+      en:  { ttsLang: 'en-GB', match: ['en-gb'], fallbackMatch: ['en'],    nameHints: [],                           rate: 0.9,  pitch: 1.1 },
+      // 普通話（普通話怪獸島）：zh-CN；冇就試 zh-TW / cmn
+      cmn: { ttsLang: 'zh-CN', match: ['zh-cn', 'cmn-cn', 'cmn-hans-cn', 'zh-hans-cn'], fallbackMatch: ['zh-tw', 'cmn'], nameHints: ['mandarin', 'putonghua', '普通话'], rate: 0.8, pitch: 1.1 }
     },
     clips: clips
   };

@@ -63,6 +63,9 @@ const groups = [
   ['怪獸收集隊：怪獸名', /^mn_n_/],
   ['怪獸收集隊：旁白', /^mn_(?!n_)/],
   ['怪獸果子店：旁白', /^sh_/],
+  ['普通話怪獸島：詞語（普通話）', /^zh_/],
+  ['普通話怪獸島：數字 + 怪獸回應（普通話）', /^zh[nm]_/],
+  ['普通話怪獸島：旁白', /^pt_/],
   ['赤洲化石獵人（3D）', /^fs_/],
   ['光線訓練營：字', /^bm_ch_/],
   ['光線訓練營：招式名', /^bm_[mpsg]_/],
@@ -77,6 +80,6 @@ for (const [title, re, keep] of groups) {
     const na = +(a.match(/\d+$/) || [0])[0], nb = +(b.match(/\d+$/) || [0])[0];
     return na - nb || (a.startsWith('yue') ? -1 : 1);
   });
-  for (const k of keys) out.push(`| \`${k}.mp3\` | ${clips[k].lang === 'yue' ? '廣東話' : 'English'} | ${clips[k].text} |`);
+  for (const k of keys) out.push(`| \`${k}.mp3\` | ${clips[k].lang === 'yue' ? '廣東話' : clips[k].lang === 'cmn' ? '普通話' : 'English'} | ${clips[k].text} |`);
 }
 console.log(out.join('\n'));

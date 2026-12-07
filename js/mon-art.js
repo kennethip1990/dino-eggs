@@ -266,10 +266,81 @@ const MonArt = (() => {
       <path d="M50 82 Q54 86 58 82 M62 90 Q66 94 70 90 M50 94 Q54 98 58 94" stroke="#8a96e8" stroke-width="2.5" fill="none" stroke-linecap="round"/>
       <circle cx="46" cy="54" r="14" fill="#ffe680"/><circle cx="74" cy="54" r="14" fill="#ffe680"/>
       ${eyes(46, 74, 54, 8.5)}
-      <path d="M55 66 L65 66 L60 74Z" fill="#ffb347"/>`
+      <path d="M55 66 L65 66 L60 74Z" fill="#ffb347"/>`,
+    // ---- 普通話怪獸島野生怪獸（wild3，中秋 + 生字主題） ----
+    // 燈籠仔：紅燈籠身，金色頂 + 流蘇，中間發光
+    lantern: () => `${shadow(26)}
+      <path d="M60 2 V16" stroke="#8a5c3a" stroke-width="3"/>
+      <rect x="44" y="12" width="32" height="9" rx="4" fill="#ffd23e"/>
+      <path d="M52 101 L49 117 M60 101 V119 M68 101 L71 117" stroke="#ffd23e" stroke-width="3.5" stroke-linecap="round"/>
+      <ellipse cx="60" cy="59" rx="42" ry="40" fill="#ff5a4e"/>
+      <path d="M38 24 Q24 59 38 94 M82 24 Q96 59 82 94" stroke="#e03a34" stroke-width="3" fill="none"/>
+      <ellipse cx="60" cy="60" rx="26" ry="24" fill="#ffe680" opacity=".4"/>
+      <rect x="44" y="95" width="32" height="9" rx="4" fill="#ffd23e"/>
+      ${eyes(48, 72, 56)}${cheeks(37, 83, 68, '#ffd0a0')}${smile(60, 68, 5)}`,
+    // 圓月仔：黃色圓月亮，有月坑，坐喺一朵雲上面
+    moonie: () => `${shadow(30)}
+      ${star5(16, 20, 7, '#ffe680')}${star5(104, 16, 5, '#ffe680')}
+      <circle cx="60" cy="58" r="42" fill="#ffe680"/><circle cx="60" cy="58" r="42" fill="none" stroke="#f5c842" stroke-width="3"/>
+      <g fill="#f5d260"><circle cx="34" cy="44" r="7"/><circle cx="88" cy="70" r="8"/><circle cx="80" cy="30" r="5"/></g>
+      <g fill="#fff"><ellipse cx="60" cy="104" rx="40" ry="9"/><circle cx="40" cy="98" r="11"/><circle cx="60" cy="94" r="13"/><circle cx="80" cy="98" r="11"/></g>
+      ${eyes(48, 72, 56)}${cheeks(37, 83, 68)}${smile(60, 68, 5)}`,
+    // 葡萄蟲：紫色毛蟲，身係一粒粒葡萄，頭頂一塊葉
+    grape: () => `${shadow(42)}
+      <g fill="#8a5ad0"><circle cx="100" cy="92" r="11"/><circle cx="82" cy="96" r="14"/></g>
+      <g fill="#b48ef0" opacity=".7"><circle cx="97" cy="88" r="3.5"/><circle cx="78" cy="91" r="4.5"/></g>
+      <g fill="#6a3ab0"><circle cx="34" cy="104" r="5"/><circle cx="56" cy="106" r="5"/><circle cx="80" cy="108" r="4.5"/><circle cx="98" cy="102" r="4"/></g>
+      <circle cx="48" cy="66" r="36" fill="#a97ae8"/>
+      <circle cx="34" cy="50" r="6" fill="#c7a3ff" opacity=".8"/>
+      <path d="M48 31 Q46 18 54 12" stroke="#6b4a2a" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <path d="M53 20 Q72 6 82 20 Q66 30 53 20Z" fill="#6cc067"/>
+      ${eyes(36, 60, 62)}${cheeks(26, 70, 74)}${smile(48, 74, 5)}`,
+    // 草莓仔：紅草莓身，黃色籽，綠葉帽
+    strawb: () => `${shadow(30)}
+      ${feet('#d93f55')}
+      <path d="M60 110 Q20 94 20 58 Q20 34 60 34 Q100 34 100 58 Q100 94 60 110Z" fill="#ff5a6e"/>
+      <g fill="#ffe680">${[[34, 56], [86, 56], [30, 74], [90, 74], [44, 92], [76, 92], [60, 100]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="2.4" ry="3.4"/>`).join('')}</g>
+      <path d="M34 40 L42 24 L51 36 L60 18 L69 36 L78 24 L86 40 Q60 50 34 40Z" fill="#5fc46a"/>
+      <path d="M60 20 Q60 10 67 5" stroke="#3f8f3c" stroke-width="4" fill="none" stroke-linecap="round"/>
+      ${eyes(48, 72, 64)}${cheeks(37, 83, 76, '#ffc2d6')}${smile(60, 76, 5)}`,
+    // 香橙鼠：圓碌碌橙，有老鼠耳 + 尾，頭頂一塊葉
+    orange: () => `${shadow(36)}
+      <path d="M94 94 Q116 98 112 76 Q110 68 104 70" stroke="#ff9a2e" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <circle cx="30" cy="40" r="15" fill="#ffa53a"/><circle cx="90" cy="40" r="15" fill="#ffa53a"/><circle cx="30" cy="40" r="8" fill="#ffd0a0"/><circle cx="90" cy="40" r="8" fill="#ffd0a0"/>
+      ${feet('#e8822a')}
+      <circle cx="60" cy="70" r="38" fill="#ffad42"/>
+      <g fill="#ff9a2e" opacity=".7"><circle cx="36" cy="58" r="2"/><circle cx="86" cy="62" r="2"/><circle cx="40" cy="92" r="2"/><circle cx="82" cy="90" r="2"/><circle cx="60" cy="98" r="2"/></g>
+      <path d="M60 33 Q58 25 62 20" stroke="#6b4a2a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M62 25 Q75 16 82 25 Q71 31 62 25Z" fill="#5fc46a"/>
+      ${eyes(46, 74, 64)}${cheeks(35, 85, 77)}
+      <ellipse cx="60" cy="76" rx="4.5" ry="3.4" fill="${INK}"/>
+      <path d="M36 78 L24 75 M36 82 L24 84 M84 78 L96 75 M84 82 L96 84" stroke="#c0661a" stroke-width="2" stroke-linecap="round"/>`,
+    // 太陽蛋仔：煎蛋，白色蛋白 + 黃色蛋黃塊面
+    eggy: () => `${shadow(42)}
+      <path d="M20 80 Q8 60 26 48 Q30 26 54 30 Q74 18 90 34 Q112 40 106 64 Q116 84 96 94 Q84 108 60 102 Q36 108 24 96Z" fill="#fff" stroke="#eee4d0" stroke-width="3"/>
+      <circle cx="60" cy="66" r="27" fill="#ffc23a"/><circle cx="60" cy="66" r="27" fill="none" stroke="#f5a623" stroke-width="3"/>
+      <path d="M43 54 Q49 45 58 45" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".75"/>
+      ${eyes(50, 70, 64, 5.5)}${cheeks(41, 79, 74)}${smile(60, 74, 4)}`,
+    // 月餅仔：啡色圓月餅，花邊 + 面上有花紋
+    cake: () => `${shadow(36)}
+      ${feet('#a8662a')}
+      <g fill="#d08a40">${Array.from({ length: 14 }, (_, i) => { const a = i * Math.PI / 7; return `<circle cx="${(60 + Math.cos(a) * 38).toFixed(1)}" cy="${(66 + Math.sin(a) * 36).toFixed(1)}" r="9"/>`; }).join('')}</g>
+      <ellipse cx="60" cy="66" rx="38" ry="36" fill="#e6a654"/>
+      <ellipse cx="60" cy="66" rx="29" ry="27" fill="none" stroke="#c07a30" stroke-width="3"/>
+      <g fill="none" stroke="#c07a30" stroke-width="2.5" stroke-linecap="round"><path d="M60 44 Q54 38 60 34 Q66 38 60 44"/><path d="M50 46 Q44 44 46 38"/><path d="M70 46 Q76 44 74 38"/></g>
+      ${eyes(48, 72, 64)}${cheeks(38, 82, 76)}${smile(60, 77, 5)}`,
+    // 長頸仔：好高嘅長頸鹿，黃身啡點
+    giraffe: () => `${shadow(30)}
+      ${feet('#e0a030')}
+      <ellipse cx="60" cy="90" rx="30" ry="19" fill="#ffd25a"/>
+      <rect x="50" y="28" width="20" height="64" rx="10" fill="#ffd25a"/>
+      <path d="M52 16 L49 4 M72 16 L75 4" stroke="#c08a30" stroke-width="4" stroke-linecap="round"/><circle cx="49" cy="4" r="4.5" fill="#a8744c"/><circle cx="75" cy="4" r="4.5" fill="#a8744c"/>
+      <ellipse cx="62" cy="28" rx="23" ry="17" fill="#ffd25a"/>
+      <g fill="#d89a3a"><circle cx="56" cy="54" r="4"/><circle cx="64" cy="68" r="5"/><circle cx="55" cy="80" r="4"/><circle cx="42" cy="92" r="5"/><circle cx="78" cy="88" r="5"/><circle cx="66" cy="98" r="3.5"/></g>
+      <ellipse cx="64" cy="37" rx="12" ry="7" fill="#ffe8a8"/>
+      ${eyes(53, 73, 24, 5.5)}${cheeks(44, 82, 33)}${smile(64, 38, 4)}`
   };
 
-  const { partners: PARTNERS, wild: WILD, wild2: WILD2, names: NAMES } = self.MON_UNIT;
+  const { partners: PARTNERS, wild: WILD, wild2: WILD2, wild3: WILD3, names: NAMES } = self.MON_UNIT;
 
   // 進化：背後光環 + 一對翼 + 頭頂金星
   const EVO_BACK = `<circle cx="60" cy="64" r="56" fill="#fff6c8" opacity=".55"/>
@@ -361,5 +432,40 @@ const MonArt = (() => {
     </svg>`;
   }
 
-  return { monster, ball, berry, egg, background, shopBackground, bush, hudStar, icon, shopIcon, PARTNERS, WILD, WILD2, NAMES };
+
+  // ---------- 普通話怪獸島：中秋夜背景（月亮 + 一串燈籠）、長 / 短 鉛筆、主選單卡 ----------
+  const lanternMini = (x, y, s, c) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 -40 V-24" stroke="#8a5c3a" stroke-width="3"/><rect x="-14" y="-26" width="28" height="8" rx="3" fill="#ffd23e"/><ellipse cx="0" cy="4" rx="30" ry="28" fill="${c}"/><path d="M-14 -20 Q-26 4 -14 28 M14 -20 Q26 4 14 28" stroke="rgba(0,0,0,.15)" stroke-width="3" fill="none"/><rect x="-14" y="28" width="28" height="8" rx="3" fill="#ffd23e"/><path d="M-5 36 V52 M5 36 V52" stroke="#ffd23e" stroke-width="3"/></g>`;
+  const cmnBackground = () => `<svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs><linearGradient id="pt-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d4a9a"/><stop offset=".65" stop-color="#8a7ad0"/><stop offset="1" stop-color="#f0c8e8"/></linearGradient></defs>
+    <rect width="1600" height="1000" fill="url(#pt-sky)"/>
+    <g fill="#fff6c8">${[[120, 110], [420, 70], [700, 160], [980, 60], [1500, 220], [300, 300], [860, 290]].map(([x, y], i) => star5(x, y, i % 2 ? 9 : 13, '#fff6c8')).join('')}</g>
+    <circle cx="1330" cy="170" r="150" fill="#fff3b0" opacity=".25"/><circle cx="1330" cy="170" r="110" fill="#ffe680"/>
+    <g fill="#f5d260"><circle cx="1290" cy="140" r="18"/><circle cx="1370" cy="200" r="22"/><circle cx="1360" cy="120" r="10"/></g>
+    <path d="M0 40 Q400 130 800 60 Q1100 10 1180 60" stroke="#6b4a2a" stroke-width="5" fill="none" opacity=".6"/>
+    ${lanternMini(140, 120, 1.5, '#ff5a4e')}${lanternMini(420, 140, 1.3, '#ff9a2e')}${lanternMini(700, 120, 1.5, '#ff5a4e')}${lanternMini(980, 80, 1.3, '#ff9a2e')}
+    <path d="M0 620 Q300 520 640 590 Q980 660 1260 560 Q1460 500 1600 540 V1000 H0Z" fill="#6aa8a0"/>
+    <path d="M0 740 Q400 650 800 720 Q1200 790 1600 690 V1000 H0Z" fill="#5a9890"/>
+  </svg>`;
+  // 鉛筆：長 = 成張卡咁長、短 = 一小截
+  const pencil = (long) => {
+    const w = long ? 176 : 54, x = (200 - w) / 2;
+    return `<svg viewBox="0 0 200 70" aria-hidden="true">
+      <path d="M${x} 22 h${w - 22} l22 13 l-22 13 h-${w - 22}Z" fill="#ffd23e" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+      <rect x="${x}" y="22" width="12" height="26" fill="#ff8fb8" stroke="${INK}" stroke-width="3"/>
+      <path d="M${x + w - 22} 22 l22 13 l-22 13Z" fill="#f5deb3" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M${x + w - 7} 31 l7 4 l-7 4Z" fill="${INK}"/>
+      <path d="M${x} 10 H${x + w}" stroke="#3cc6c0" stroke-width="4" stroke-linecap="round"/><path d="M${x + 8} 4 L${x} 10 L${x + 8} 16 M${x + w - 8} 4 L${x + w} 10 L${x + w - 8} 16" stroke="#3cc6c0" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>`;
+  };
+  function cmnIcon() {
+    return `<svg viewBox="0 0 200 200" aria-hidden="true">
+      <clipPath id="pti-c"><circle cx="100" cy="100" r="92"/></clipPath>
+      <circle cx="100" cy="100" r="92" fill="#5a62b8"/>
+      <g clip-path="url(#pti-c)"><circle cx="148" cy="54" r="26" fill="#ffe680"/><path d="M0 150 Q100 126 200 150 V200 H0Z" fill="#6aa8a0"/></g>
+      ${nest(monster('lantern'), 18, 58, 100, 100)}
+      ${nest(monster('cake'), 108, 100, 66, 66)}
+      <g transform="translate(96 22)"><rect width="76" height="38" rx="14" fill="#fff"/><path d="M14 36 L10 50 L26 36Z" fill="#fff"/><text x="38" y="27" text-anchor="middle" font-size="21" font-weight="900" fill="${INK}" font-family="PingFang HK, Noto Sans TC, sans-serif">你好</text></g>
+    </svg>`;
+  }
+
+  return { monster, ball, berry, egg, background, shopBackground, cmnBackground, pencil, bush, hudStar, icon, shopIcon, cmnIcon, PARTNERS, WILD, WILD2, WILD3, NAMES };
 })();
