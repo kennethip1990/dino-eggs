@@ -5,10 +5,11 @@
  * 只加唔扣：畫歪咗條線彈返，再嚟；歪兩次示範一次；四次都唔得就幫佢畫（冇光）。
  * 三級（每個字各自升）：1 跟住描（淺色字 + 起筆星）→ 2 淨返起筆星（睇隔籬範本）→ 3 空白田字格自己擺。
  * 招式：原創名同造型（app 係 public）。寫到三粒光嗰陣發射 = 招式練習 +1，夠數升 Lv（光線大啲）。
+ * 敵人（v26 / v28）：分身 / 格擋 / 反擊 / 互動反擊（篤 / 抹，冇得輸）；打贏三次變好朋友（怪獸簿）。
  * 測試：beam.html?fast = 唔等語音 / 動畫；BeamGame._dbg。
  */
 const BeamGame = (() => {
-  const { CHARS, NUMS, TRACKS, TYPES, MOVES, COSTS, LV_XP, FOES } = self.BEAM;
+  const { CHARS, NUMS, TRACKS, TYPES, MOVES, COSTS, LV_XP, FOES, FRIEND_N } = self.BEAM;
   const $ = (s) => document.querySelector(s);
   const FAST = new URLSearchParams(location.search).has('fast');
   const wait = (ms) => new Promise((r) => setTimeout(r, FAST ? Math.min(ms, 40) : ms));
@@ -24,7 +25,7 @@ const BeamGame = (() => {
 
   // ---------- 記錄 ----------
   const KEY = 'beam.v1';
-  const blank = () => ({ energy: 0, moves: {}, chars: {}, kinds: {}, sessions: 0, lastDay: '', days: 0, type: 'multi', track: 'zi', startMiss: 0, dirMiss: 0 });
+  const blank = () => ({ energy: 0, moves: {}, chars: {}, kinds: {}, foes: {}, sessions: 0, lastDay: '', days: 0, type: 'multi', track: 'zi', startMiss: 0, dirMiss: 0 });
   function load() { try { return Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || 'null') || {}); } catch (e) { return blank(); } }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
   let S = load();
@@ -439,11 +440,13 @@ const BeamGame = (() => {
   function setHeroType(t) { stage.hero.setAttribute('style', typeStyle(t)); }
   const pose = (p) => stage.hero.setAttribute('class', 'bm-hero ' + (p || ''));
   // ---------- 敵人（全部原創）----------
-  let lastFoe = '';
+  // 特別敵人 40%；互動反擊（play）一局最多一隻，唔好拉長每局
+  let lastFoe = '', playUsed = false;
   function pickFoe() {
-    const sp = FOES.filter((f) => f.beh && f.id !== lastFoe), pl = FOES.filter((f) => !f.beh && f.id !== lastFoe);
-    const f = pick(Math.random() < 0.55 && sp.length ? sp : pl.length ? pl : sp) || FOES[0];
+    const sp = FOES.filter((f) => f.beh && f.id !== lastFoe && !(playUsed && f.beh === 'play')), pl = FOES.filter((f) => !f.beh && f.id !== lastFoe);
+    const f = pick(Math.random() < 0.4 && sp.length ? sp : pl.length ? pl : sp) || FOES[0];
     lastFoe = f.id;
+    if (f.beh === 'play') playUsed = true;
     return f;
   }
   const DK = '#1c2350';
@@ -512,10 +515,59 @@ const BeamGame = (() => {
       eye(p, -26, -46, 9);
       el('circle', { cx: -58, cy: -32, r: 2.5, fill: Gd }, p);
       el('path', { d: 'M-62-18-58-12-54-18-50-12-46-18', fill: '#fff', stroke: Gd, 'stroke-width': 2, 'stroke-linejoin': 'round' }, p);
+    } else if (id === 'fox') {
+      // 閃閃狐：橙色狐狸，大尾，周身閃星星（面向左邊）
+      const Or = '#ff9a3c', Od = '#c8641e', Cr = '#fff3e0';
+      el('path', { d: 'M24 36Q96 48 88-22Q84-58 56-68Q74-26 32 6Z', fill: Or, stroke: Od, 'stroke-width': 5, 'stroke-linejoin': 'round' }, p);
+      el('path', { d: 'M56-68Q80-62 88-34Q74-40 64-48Z', fill: Cr }, p);
+      el('ellipse', { cx: -16, cy: 66, rx: 13, ry: 8, fill: Od }, p); el('ellipse', { cx: 20, cy: 66, rx: 13, ry: 8, fill: Od }, p);
+      el('ellipse', { cx: 2, cy: 26, rx: 36, ry: 42, fill: Or, stroke: Od, 'stroke-width': 5 }, p);
+      el('ellipse', { cx: -8, cy: 34, rx: 19, ry: 25, fill: Cr }, p);
+      el('path', { d: 'M-40-46-48-96-12-62Z', fill: Or, stroke: Od, 'stroke-width': 5, 'stroke-linejoin': 'round' }, p);
+      el('path', { d: 'M0-62 14-100 24-50Z', fill: Or, stroke: Od, 'stroke-width': 5, 'stroke-linejoin': 'round' }, p);
+      el('path', { d: 'M-36-56-42-82-22-62Z', fill: '#ffc0a0' }, p); el('path', { d: 'M6-62 14-86 18-58Z', fill: '#ffc0a0' }, p);
+      el('circle', { cx: -12, cy: -32, r: 34, fill: Or, stroke: Od, 'stroke-width': 5 }, p);
+      el('ellipse', { cx: -32, cy: -16, rx: 20, ry: 14, fill: Cr }, p);
+      el('circle', { cx: -50, cy: -20, r: 5.5, fill: DK }, p);
+      eye(p, -26, -38, 8); eye(p, 2, -38, 8);
+      el('path', { d: 'M-38-6Q-30 0-22-6', fill: 'none', stroke: Od, 'stroke-width': 3.5, 'stroke-linecap': 'round' }, p);
+      [[58, -92, 11], [-70, -60, 8], [84, 52, 9], [-64, 40, 7]].forEach(([x, y, r]) => el('path', { d: starD(x, y, r), fill: '#ffe14a', stroke: '#fff', 'stroke-width': 2 }, p));
+    } else if (id === 'worm') {
+      // 鑽地蟲：粉橙色毛毛蟲，頭戴鑽頭帽
+      const Wm = '#f08f6e', Wd = '#b0583c';
+      [[44, 58, 24], [22, 48, 27], [0, 26, 30]].forEach(([x, y, r]) => { el('circle', { cx: x, cy: y, r, fill: Wm, stroke: Wd, 'stroke-width': 5 }, p); el('path', { d: `M${x - r * 0.5} ${y - r * 0.4}Q${x} ${y - r * 0.75} ${x + r * 0.5} ${y - r * 0.4}`, fill: 'none', stroke: '#ffc2ad', 'stroke-width': 4, 'stroke-linecap': 'round' }, p); });
+      el('path', { d: 'M-42-44 22-44-10-108Z', fill: '#c9ced8', stroke: '#7d8597', 'stroke-width': 4, 'stroke-linejoin': 'round' }, p);
+      el('path', { d: 'M-34-58 14-64M-26-74 6-80M-19-90-2-93', stroke: '#7d8597', 'stroke-width': 4, 'stroke-linecap': 'round' }, p);
+      el('circle', { cx: -10, cy: -16, r: 38, fill: Wm, stroke: Wd, 'stroke-width': 5 }, p);
+      eye(p, -24, -20, 9); eye(p, 4, -20, 9);
+      el('circle', { cx: -34, cy: 2, r: 6, fill: '#ffb3a0' }, p); el('circle', { cx: 14, cy: 2, r: 6, fill: '#ffb3a0' }, p);
+      el('path', { d: 'M-20 6Q-10 16 0 6', fill: 'none', stroke: Wd, 'stroke-width': 4, 'stroke-linecap': 'round' }, p);
+    } else if (id === 'bubble') {
+      // 泡泡怪：藍色軟糖身，O 形嘴，頭頂天線吊住粒泡泡
+      const Bl = '#7fd0ff', Bd = '#3f8fd0';
+      el('path', { d: 'M0-62Q8-84 22-90', fill: 'none', stroke: Bd, 'stroke-width': 5, 'stroke-linecap': 'round' }, p);
+      el('circle', { cx: 28, cy: -98, r: 13, fill: '#e8f7ff', 'fill-opacity': 0.5, stroke: '#fff', 'stroke-width': 3 }, p);
+      el('path', { d: 'M-64 40Q-74-38 0-64Q74-38 64 40Q60 68 0 68Q-60 68-64 40Z', fill: Bl, stroke: Bd, 'stroke-width': 5 }, p);
+      el('ellipse', { cx: -36, cy: -26, rx: 8, ry: 15, fill: '#fff', opacity: 0.45, transform: 'rotate(25 -36 -26)' }, p);
+      eye(p, -22, -14, 12); eye(p, 22, -14, 12);
+      el('circle', { cx: -40, cy: 12, r: 7, fill: '#ffb3d0' }, p); el('circle', { cx: 40, cy: 12, r: 7, fill: '#ffb3d0' }, p);
+      el('ellipse', { cx: 0, cy: 24, rx: 11, ry: 13, fill: '#2a5f9e' }, p);
+      [[-74, -54, 11], [76, -40, 8], [-82, 6, 6]].forEach(([x, y, r]) => el('circle', { cx: x, cy: y, r, fill: '#e8f7ff', 'fill-opacity': 0.35, stroke: '#fff', 'stroke-width': 3 }, p));
+    } else if (id === 'frost') {
+      // 雪雪獸：白色毛毛雪怪，藍面，兩隻冰角
+      const fur = [[-44, 18, 30], [44, 18, 30], [-32, 52, 28], [32, 52, 28], [0, 60, 30], [0, 0, 58]];
+      el('path', { d: 'M-34-40-52-88-18-54Z', fill: '#cdeeff', stroke: '#7fbfe8', 'stroke-width': 4, 'stroke-linejoin': 'round' }, p);
+      el('path', { d: 'M34-40 52-88 18-54Z', fill: '#cdeeff', stroke: '#7fbfe8', 'stroke-width': 4, 'stroke-linejoin': 'round' }, p);
+      fur.forEach(([x, y, r]) => el('circle', { cx: x, cy: y, r: r + 4, fill: '#a9c2e6' }, p));
+      fur.forEach(([x, y, r]) => el('circle', { cx: x, cy: y, r, fill: '#f4f8ff' }, p));
+      el('ellipse', { cx: 0, cy: -6, rx: 34, ry: 28, fill: '#9fd4ff' }, p);
+      eye(p, -14, -10, 8); eye(p, 14, -10, 8);
+      el('path', { d: 'M-8 8Q0 14 8 8', fill: 'none', stroke: '#3f6fa0', 'stroke-width': 3.5, 'stroke-linecap': 'round' }, p);
+      el('path', { d: 'M0 30V62M-14 38 14 54M-14 54 14 38', stroke: '#9fd4ff', 'stroke-width': 4, 'stroke-linecap': 'round' }, p);
     }
   }
   function spawnTarget(foe) {
-    foe = foe || pick(FOES.filter((f) => !f.beh));
+    foe = foe || pick(FOES.filter((f) => !f.beh)) || FOES[0];
     const g = stage.tg;
     g.innerHTML = '';
     g.setAttribute('transform', `translate(${T[0]} ${T[1]})`);
@@ -558,8 +610,231 @@ const BeamGame = (() => {
       const v = say(['bm_counter']);
       await counterShot(foe);
       await v;
+    } else if (foe.beh === 'play') {
+      await PLAY[foe.id].react(inner);
     }
   }
+
+  // ---------- 互動反擊（v28）：Luca 要郁手（篤 / 抹）；冇得輸，太耐冇郁就自動幫手完成 ----------
+  const inner0 = () => stage.tg.querySelector('.bm-tgt-in');
+  const place = (inner, x, y, s, o) => { inner.setAttribute('transform', `translate(${x - T[0]} ${y - T[1]}) scale(${s})`); if (o != null) inner.setAttribute('opacity', o); };
+  const hitC = (parent, x, y, r) => el('circle', { cx: x, cy: y, r, fill: '#fff', 'fill-opacity': 0 }, parent);
+  function svgPt(e) { const q = fx.createSVGPoint(); q.x = e.clientX; q.y = e.clientY; const r = q.matrixTransform(fx.getScreenCTM().inverse()); return [r.x, r.y]; }
+  function puff(x, y, cols, n) {
+    n = n || 8;
+    const ps = Array.from({ length: n }, (_, i) => ({ e: el('path', { d: starD(0, 0, rnd(7, 13)), fill: pick(cols) }, stage.front), a: (i / n) * 6.28 + rnd(-0.2, 0.2), d: rnd(45, 95) }));
+    return tw(420, (k) => ps.forEach((q) => { q.e.setAttribute('transform', `translate(${x + Math.cos(q.a) * q.d * k} ${y + Math.sin(q.a) * q.d * k}) rotate(${k * 180})`); q.e.setAttribute('opacity', 1 - k); })).then(() => ps.forEach((q) => q.e.remove()));
+  }
+  // 暈暈地：頭頂三粒星轉圈
+  function dizzy(inner) {
+    const g = el('g', { transform: 'translate(0 -108)' }, inner);
+    const s = el('g', { class: 'bm-dizzy' }, g);
+    [0, 2.1, 4.2].forEach((a) => el('path', { d: starD(Math.cos(a) * 38, Math.sin(a) * 12, 11), fill: '#ffe14a', stroke: '#fff', 'stroke-width': 2 }, s));
+  }
+  let dbgKit = null;
+  function interact(foe) {
+    return new Promise((res) => {
+      const offs = []; let over = false;
+      const kit = {
+        solve: null,
+        on(n, ev, fn) { n.addEventListener(ev, fn); offs.push(() => n.removeEventListener(ev, fn)); },
+        done() { if (over) return; over = true; clearTimeout(t); disarmIdle(); offs.forEach((f) => f()); dbgKit = null; res(); }
+      };
+      const t = setTimeout(() => { if (over) return; if (kit.solve) kit.solve(); else kit.done(); }, FAST ? 500 : 45000);
+      dbgKit = kit;
+      say(['bm_t_' + foe.id]);
+      armIdle(() => say(['bm_t_' + foe.id]), 11000);
+      PLAY[foe.id].run(kit);
+    });
+  }
+  const PLAY = {
+    // 墨墨章魚：噴墨蓋住個 mon → 用手指抹走
+    octo: {
+      react: (inner) => { Sound.sfx.bubble(); return tw(320, (k) => inner.setAttribute('transform', `scale(${1 + Math.sin(k * Math.PI) * 0.15})`)); },
+      async run(kit) {
+        const spots = [[230, 300], [430, 150], [570, 330], [700, 120], [910, 150], [400, 400], [930, 400]];
+        const blobs = spots.map(([x, y]) => {
+          const g = el('g', { transform: `translate(${T[0] - 40} ${T[1] + 10}) scale(.15)`, opacity: 0.95 }, stage.front);
+          el('circle', { r: 66, fill: '#3a2466' }, g);
+          for (let i = 0; i < 6; i++) { const a = i * 1.05 + rnd(-0.3, 0.3), d = rnd(55, 78); el('circle', { cx: Math.cos(a) * d, cy: Math.sin(a) * d, r: rnd(14, 26), fill: '#3a2466' }, g); }
+          el('circle', { cx: -22, cy: -24, r: 13, fill: '#7a5ab8', opacity: 0.55 }, g);
+          return { g, x, y, life: 1 };
+        });
+        kit.solve = () => { blobs.forEach((b) => b.g.remove()); kit.done(); };
+        Sound.sfx.whoosh();
+        await tw(450, (k) => blobs.forEach((b) => { const e = ease(k); b.g.setAttribute('transform', `translate(${lerp(T[0] - 40, b.x, e)} ${lerp(T[1] + 10, b.y, e) - Math.sin(k * Math.PI) * 60}) scale(${lerp(0.15, 1, e)})`); }));
+        Sound.sfx.thump();
+        let down = false, last = 0;
+        const rub = (e, amt) => {
+          const [x, y] = svgPt(e);
+          blobs.forEach((b) => {
+            if (b.life <= 0 || Math.hypot(x - b.x, y - b.y) > 105) return;
+            b.life -= amt;
+            b.g.setAttribute('opacity', Math.max(0, b.life) * 0.95);
+            b.g.setAttribute('transform', `translate(${b.x} ${b.y}) scale(${0.55 + 0.45 * Math.max(0, b.life)})`);
+            if (b.life <= 0) {
+              Sound.sfx.pop(); b.g.remove(); puff(b.x, b.y, ['#ffe14a', '#fff', '#b79af0'], 6);
+              if (blobs.every((q) => q.life <= 0)) wait(250).then(kit.done);
+            } else if (performance.now() - last > 150) { last = performance.now(); Sound.sfx.soft(); }
+          });
+        };
+        kit.on(fx, 'pointerdown', (e) => { down = true; rub(e, 0.3); });
+        kit.on(fx, 'pointermove', (e) => { if (down) rub(e, 0.08); });
+        kit.on(window, 'pointerup', () => { down = false; });
+        kit.on(window, 'pointercancel', () => { down = false; });
+      }
+    },
+    // 閃閃狐：瞬間轉移，周圍出現；篤中三次就暈暈地返原位
+    fox: {
+      async react(inner) {
+        Sound.sfx.boing();
+        await tw(260, (k) => inner.setAttribute('transform', `rotate(${Math.sin(k * 30) * 12 * (1 - k)})`));
+        puff(T[0], T[1], ['#ffe14a', '#fff', '#ff9a3c'], 10);
+        await tw(200, (k) => place(inner, T[0], T[1], 1 - k));
+      },
+      run(kit) {
+        const inner = inner0();
+        const spots = [[520, 140], [660, 340], [880, 130], [560, 300], [930, 330], [720, 170]];
+        let left = 3, cur = null, busy = true;
+        hitC(inner, 0, 0, 100);
+        const end = async () => {
+          busy = true; Sound.sfx.whoosh();
+          await tw(320, (k) => place(inner, T[0], T[1], ease(k)));
+          dizzy(inner); kit.done();
+        };
+        const show = async () => {
+          cur = pick(spots.filter((q) => q !== cur));
+          Sound.sfx.whoosh();
+          await tw(220, (k) => place(inner, cur[0], cur[1], 0.75 * ease(k)));
+          busy = false;
+        };
+        kit.on(inner, 'pointerdown', async () => {
+          if (busy) return;
+          busy = true;
+          Sound.sfx.pop(); puff(cur[0], cur[1], ['#ffe14a', '#fff', '#ff9a3c'], 8);
+          await tw(180, (k) => place(inner, cur[0], cur[1], 0.75 * (1 - k)));
+          if (--left > 0) show(); else end();
+        });
+        kit.solve = end;
+        show();
+      }
+    },
+    // 鑽地蟲：鑽落地底，三堆泥；郁郁下嗰堆就篤佢（兩次）
+    worm: {
+      async react(inner) {
+        Sound.sfx.thump();
+        puff(T[0], T[1] + 60, ['#9a6a44', '#6e4a2e', '#c99a6a'], 10);
+        await tw(450, (k) => place(inner, T[0], T[1] + k * 150, 1 - k * 0.7, 1 - k));
+        place(inner, T[0], T[1], 0, 1);
+      },
+      async run(kit) {
+        const inner = inner0();
+        const ms = [[540, 410], [710, 410], [880, 410]].map(([x, y]) => {
+          const g = el('g', { transform: `translate(${x} ${y}) scale(0)` }, stage.back);
+          el('ellipse', { cx: 0, cy: 14, rx: 64, ry: 16, fill: '#4a2f1c' }, g);
+          const m = el('g', {}, g);
+          el('path', { d: 'M-60 14Q-44-38 0-42Q44-38 60 14Z', fill: '#9a6a44', stroke: '#6e4a2e', 'stroke-width': 5, 'stroke-linejoin': 'round' }, m);
+          el('circle', { cx: -22, cy: -8, r: 6, fill: '#c99a6a' }, m); el('circle', { cx: 18, cy: -20, r: 5, fill: '#c99a6a' }, m); el('circle', { cx: 32, cy: 2, r: 4, fill: '#6e4a2e' }, m);
+          hitC(g, 0, -8, 76);
+          return { g, m, x, y };
+        });
+        let round = 0, want = -1, busy = true;
+        const end = async (h) => {
+          busy = true; ms.forEach((q) => q.m.classList.remove('bm-wig'));
+          h = h || ms[1];
+          Sound.sfx.whoosh();
+          await tw(450, (k) => place(inner, lerp(h.x, T[0], k), lerp(h.y - 80, T[1], k) - Math.sin(k * Math.PI) * 90, lerp(0.7, 1, k), 1));
+          await tw(250, (k) => ms.forEach((q) => q.g.setAttribute('transform', `translate(${q.x} ${q.y}) scale(${1 - k})`)));
+          ms.forEach((q) => q.g.remove());
+          dizzy(inner); kit.done();
+        };
+        kit.solve = () => end();
+        const next = () => { want = pick([0, 1, 2].filter((i) => i !== want)); ms[want].m.classList.add('bm-wig'); Sound.sfx.thump(); busy = false; };
+        ms.forEach((h, i) => kit.on(h.g, 'pointerdown', async () => {
+          if (busy) return;
+          if (i !== want) { Sound.sfx.soft(); await tw(260, (k) => h.m.setAttribute('transform', `rotate(${Math.sin(k * 30) * 5 * (1 - k)})`)); return; }
+          busy = true; h.m.classList.remove('bm-wig'); Sound.sfx.boing();
+          puff(h.x, h.y - 20, ['#9a6a44', '#c99a6a', '#ffe14a'], 8);
+          await tw(300, (k) => place(inner, h.x, h.y - 80 * ease(k), 0.7 * ease(k), 1));
+          await wait(400);
+          if (++round < 2) { Sound.sfx.whoosh(); await tw(260, (k) => place(inner, h.x, h.y - 80 * (1 - k), 0.7 * (1 - k))); next(); }
+          else end(h);
+        }));
+        await tw(300, (k) => ms.forEach((q) => q.g.setAttribute('transform', `translate(${q.x} ${q.y}) scale(${ease(k)})`)));
+        next();
+      }
+    },
+    // 泡泡怪：吹七粒泡泡 → 篤爆晒
+    bubble: {
+      react: (inner) => { Sound.sfx.bubble(); return tw(350, (k) => inner.setAttribute('transform', `scale(${1 + Math.sin(k * Math.PI) * 0.18})`)); },
+      async run(kit) {
+        const spots = [[470, 130], [610, 80], [950, 110], [470, 330], [620, 230], [660, 400], [950, 400]];
+        const from = [T[0] - 10, T[1] + 20];
+        let left = spots.length;
+        const bs = spots.map(([x, y], i) => {
+          const g = el('g', { transform: `translate(${from[0]} ${from[1]}) scale(.1)` }, stage.front);
+          const b = el('g', { class: 'bm-bob', style: `animation-delay:${(i * 0.23).toFixed(2)}s` }, g);
+          const r = rnd(40, 50);
+          el('circle', { r, fill: '#bfe9ff', 'fill-opacity': 0.3, stroke: '#fff', 'stroke-width': 4 }, b);
+          el('path', { d: `M${-r * 0.55} ${-r * 0.2}A${r * 0.6} ${r * 0.6} 0 0 1 ${-r * 0.15} ${-r * 0.6}`, fill: 'none', stroke: '#fff', 'stroke-width': 5, 'stroke-linecap': 'round', opacity: 0.85 }, b);
+          hitC(b, 0, 0, r + 16);
+          return { g, x, y, r, gone: false };
+        });
+        kit.solve = () => { bs.forEach((q) => q.g.remove()); kit.done(); };
+        await Promise.all(bs.map((q, i) => wait(i * 90).then(() => { Sound.sfx.bubble(); return tw(420, (k) => { const e = ease(k); q.g.setAttribute('transform', `translate(${lerp(from[0], q.x, e)} ${lerp(from[1], q.y, e) - Math.sin(k * Math.PI) * 40}) scale(${lerp(0.1, 1, e)})`); }); })));
+        bs.forEach((q) => kit.on(q.g, 'pointerdown', async () => {
+          if (q.gone) return;
+          q.gone = true; Sound.sfx.bubble(); Sound.sfx.pop();
+          const ring = el('circle', { cx: q.x, cy: q.y, r: q.r, fill: 'none', stroke: '#fff', 'stroke-width': 5 }, stage.front);
+          q.g.remove();
+          puff(q.x, q.y, ['#bfe9ff', '#fff', '#8fe3ff'], 6);
+          tw(260, (k) => { ring.setAttribute('r', q.r * (1 + k * 0.6)); ring.setAttribute('opacity', 1 - k); }).then(() => ring.remove());
+          if (--left === 0) { await wait(300); kit.done(); }
+        }));
+      }
+    },
+    // 雪雪獸：射雪花凍住光之巨人 → 篤五下打爛塊冰
+    frost: {
+      react: (inner) => tw(300, (k) => inner.setAttribute('transform', `rotate(${Math.sin(k * 30) * 10 * (1 - k)})`)),
+      async run(kit) {
+        const C = [215, 350];
+        const flake = el('g', {}, stage.front);
+        el('circle', { r: 30, fill: '#bfe6ff', opacity: 0.35 }, flake);
+        el('path', { d: 'M0-24V24M-21-12 21 12M-21 12 21-12', stroke: '#fff', 'stroke-width': 7, 'stroke-linecap': 'round' }, flake);
+        Sound.sfx.whoosh();
+        await fly(flake, [T[0] - 50, T[1] - 10], C, 650, 60, 540, 1.4);
+        flake.remove();
+        Sound.sfx.clash(); pose('');
+        const ice = el('g', { transform: `translate(${C[0]} ${C[1]}) scale(0)` }, stage.front);
+        const body = el('g', { transform: `translate(${-C[0]} ${-C[1]})` }, ice);
+        el('rect', { x: 72, y: 168, width: 286, height: 360, rx: 34, fill: '#bfe6ff', opacity: 0.62, stroke: '#fff', 'stroke-width': 7 }, body);
+        el('path', { d: 'M104 214 140 194M100 254 170 208M318 474 338 444', stroke: '#fff', 'stroke-width': 8, 'stroke-linecap': 'round', opacity: 0.8 }, body);
+        const cracks = el('g', {}, body);
+        const CR = ['M215 176 200 260 232 300', 'M76 330 170 350 200 400', 'M354 250 282 300 262 362', 'M150 524 190 444 240 452', 'M330 520 292 420 302 380'];
+        const NEED = CR.length;
+        let hits = 0, smashed = false;
+        const smash = async () => {
+          if (smashed) return;
+          smashed = true; hits = NEED;
+          Sound.sfx.pop(); Sound.sfx.hatch();
+          const sh = Array.from({ length: 14 }, (_, i) => ({ e: el('path', { d: 'M0-16 14 8-12 12Z', fill: '#bfe6ff', stroke: '#fff', 'stroke-width': 2 }, stage.front), a: (i / 14) * 6.28, d: rnd(120, 220) }));
+          ice.remove();
+          await tw(550, (k) => sh.forEach((q) => { q.e.setAttribute('transform', `translate(${C[0] + Math.cos(q.a) * q.d * k} ${C[1] + Math.sin(q.a) * q.d * k}) rotate(${k * 360})`); q.e.setAttribute('opacity', 1 - k); }));
+          sh.forEach((q) => q.e.remove());
+          pose('cheer'); kit.done();
+        };
+        kit.solve = smash;
+        await tw(300, (k) => ice.setAttribute('transform', `translate(${C[0]} ${C[1]}) scale(${ease(k)})`));
+        kit.on(ice, 'pointerdown', () => {
+          if (hits >= NEED) return;
+          el('path', { d: CR[hits], fill: 'none', stroke: '#fff', 'stroke-width': 6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, cracks);
+          hits++; Sound.sfx.clash();
+          if (hits >= NEED) smash();
+          else tw(200, (k) => ice.setAttribute('transform', `translate(${C[0] + Math.sin(k * 40) * 8 * (1 - k)} ${C[1]})`));
+        });
+      }
+    }
+  };
   // 敵人反擊 → 光之盾自動擋住（冇扣嘢）
   async function counterShot(foe) {
     Sound.sfx[foe.id === 'octo' ? 'bubble' : 'roar']();
@@ -899,7 +1174,21 @@ const BeamGame = (() => {
     setHeroType(stage.type);
     if (!nextMove()) await say(['bm_all']);
   }
+  // 怪獸簿：打贏一次記一次；第一次 = 新怪獸卡，第三次 = 好朋友卡
+  async function meetFoe(foe) {
+    const r = S.foes[foe.id] || (S.foes[foe.id] = { n: 0 });
+    r.n++; save();
+    if (r.n !== 1 && r.n !== FRIEND_N) return;
+    Sound.sfx.hatch();
+    const art = $('#bm-card-art'); art.innerHTML = ''; art.appendChild(foeSvg(foe.id));
+    $('#bm-card-name').textContent = r.n === 1 ? foe.name : '好朋友！';
+    cardEl.style.setProperty('--tc', r.n === 1 ? '#8fe3ff' : '#ffd84a');
+    cardEl.hidden = false;
+    await sayMin([r.n === 1 ? 'bm_foe_new' : 'bm_foe_friend'], 1800);
+    cardEl.hidden = true;
+  }
   async function fireStage(lights, bonus) {
+    const tk = token;
     screen('fire'); drawEnergy();
     buildStage(S.type);
     const movesEl = $('#bm-moves');
@@ -921,12 +1210,20 @@ const BeamGame = (() => {
     if (foe.beh && m.type !== 'gold') {
       // 第一招：敵人擋 / 分身 / 反擊（光之盾擋住，冇扣嘢）；再撳一招一定贏
       await playMove(m, before, () => absorb(foe));
-      await say([foe.beh === 'counter' ? 'bm_again2' : 'bm_' + foe.beh]);
+      if (tk !== token) return;
+      if (foe.beh === 'play') {
+        // 互動反擊：Luca 篤 / 抹完先再發射
+        await interact(foe);
+        if (tk !== token) return;
+        Sound.clear();
+        await say(['bm_t_done']);
+      } else await say([foe.beh === 'counter' ? 'bm_again2' : 'bm_' + foe.beh]);
       setHeroType(stage.type);
       btns.forEach((x) => x.classList.remove('picked'));
       movesEl.classList.remove('fired');
       armIdle(() => say(['bm_again2']), 9000);
       const b2 = await waitTap(btns, 20000);
+      if (tk !== token) return;
       disarmIdle(); Sound.clear();
       btns.forEach((x) => x.classList.toggle('picked', x === b2));
       movesEl.classList.add('fired');
@@ -940,6 +1237,8 @@ const BeamGame = (() => {
       await playMove(m, before);
       if (foe.beh) { setHeroType(stage.type); await say(['bm_goldwin']); }
     }
+    if (tk !== token) return;
+    await meetFoe(foe);
     await flyStars(lights);
     if (bonus) { await say(['bm_daily']); await flyStars(bonus); }
     if (lights === 3) {
@@ -993,6 +1292,7 @@ const BeamGame = (() => {
     epoch++;
     if (TRACKS[track]) { S.track = track; save(); }
     Object.keys(told).forEach((k) => delete told[k]);
+    playUsed = false;
     await say(['bm_hi', { pause: 200 }, 'bm_go_' + S.track]);
     if (tk !== token) return;
     await pickType();
@@ -1021,10 +1321,32 @@ const BeamGame = (() => {
 
   // ---------- 招式簿 ----------
   let bookFrom = 'start';
-  function openBook(from) {
+  function foeSvg(id) { const s = el('svg', { viewBox: '-112 -112 224 224' }); foeArt(id, s); return s; }
+  function openBook(from, kind) {
     stop(); bookFrom = from; screen('book');
     const g = $('#bm-book-grid');
     g.innerHTML = '';
+    g.className = kind === 'foes' ? 'foes' : '';
+    if (kind === 'foes') {
+      // 怪獸簿：未遇過 = 黑影；打贏一次 = 彩色卡；三次 = 好朋友（金框、揮手）
+      $('#bm-book-head').textContent = `👾 怪獸簿 · 好朋友 ${FOES.filter((f) => ((S.foes[f.id] || {}).n || 0) >= FRIEND_N).length} / ${FOES.length}`;
+      FOES.forEach((f) => {
+        const n = (S.foes[f.id] || {}).n || 0, friend = n >= FRIEND_N;
+        const b = document.createElement('button');
+        b.className = 'bm-bcard bm-fcard' + (n ? '' : ' no') + (friend ? ' friend' : '');
+        b.style.setProperty('--tc', friend ? '#ffd84a' : '#8fe3ff');
+        const art = document.createElement('div'); art.className = 'bm-bart'; art.appendChild(foeSvg(f.id)); b.appendChild(art);
+        b.insertAdjacentHTML('beforeend', `<div class="bm-bname">${n ? f.name : '？？？'}</div>${n ? lvStars(Math.min(n, 3)) : ''}${friend ? '<b class="bm-friend">好朋友</b>' : ''}`);
+        b.addEventListener('click', () => {
+          Sound.clear(); b.classList.remove('tap'); void b.offsetWidth; b.classList.add('tap');
+          if (!n) { Sound.sfx.soft(); say(['bm_foe_locked']); } else say(['bm_n_' + f.id].concat(friend ? [{ pause: 150 }, 'bm_friend_hi'] : []));
+        });
+        g.appendChild(b);
+      });
+      say(['bm_foebook']);
+      return;
+    }
+    $('#bm-book-head').textContent = `📖 招式簿 · ${MOVES.filter((m) => S.moves[m.id]).length} / ${MOVES.length}`;
     MOVES.forEach((m) => {
       const have = !!S.moves[m.id];
       const b = document.createElement('button');
@@ -1050,7 +1372,7 @@ const BeamGame = (() => {
     await playMove(m, moveLv(m.id));
     await wait(600);
     previewing = false;
-    if (tk === token) openBook(bookFrom);
+    if (tk === token) openBook(bookFrom, 'moves');
   }
 
   // ---------- 家長記錄（長按 ⚙ 三秒）----------
@@ -1059,7 +1381,7 @@ const BeamGame = (() => {
     const rows = TRACKS.zi.concat(NUMS).filter((c) => S.chars[c.ch]).map((c) => { const r = S.chars[c.ch]; return `<tr><td class="c">${c.ch}</td><td>${['', '跟住描', '淨返星', '自己擺'][r.lv]}</td><td>${r.n}</td><td>${(r.sum / r.n).toFixed(1)}</td><td>${r.last}</td></tr>`; }).join('');
     const kinds = Object.keys(KN).filter((k) => S.kinds[k]).map((k) => `<tr><td>${KN[k]}</td><td>${S.kinds[k].good} / ${S.kinds[k].n}</td><td>${Math.round(S.kinds[k].good / S.kinds[k].n * 100)}%</td></tr>`).join('');
     $('#bm-stats .bm-stats-in').innerHTML = `<h2>光線訓練營 · 家長記錄</h2>
-      <p>玩咗 ${S.sessions} 局、${S.days} 日。學識招式 ${Object.keys(S.moves).length} / ${MOVES.length}。起筆位錯 ${S.startMiss} 次，方向調轉 ${S.dirMiss} 次。</p>
+      <p>玩咗 ${S.sessions} 局、${S.days} 日。學識招式 ${Object.keys(S.moves).length} / ${MOVES.length}。怪獸簿見過 ${FOES.filter((f) => S.foes[f.id]).length} / ${FOES.length}，好朋友 ${FOES.filter((f) => (S.foes[f.id] || {}).n >= FRIEND_N).length}。起筆位錯 ${S.startMiss} 次，方向調轉 ${S.dirMiss} 次。</p>
       <h3>每個字</h3><table><thead><tr><th>字</th><th>級</th><th>寫咗</th><th>平均光</th><th>最近</th></tr></thead><tbody>${rows || '<tr><td colspan="5">未有記錄</td></tr>'}</tbody></table>
       <h3>每類筆劃（一次就貼 / 總數）</h3><table><tbody>${kinds || '<tr><td>未有記錄</td></tr>'}</tbody></table>
       <p class="note">三粒光 = 每一筆都第一下就貼（起筆位、收筆位、條線都準）。同一個字攞兩次三粒光就升一級：跟住描 → 淨返起筆星 → 空白田字格自己擺。「自己擺」先係真正考空間感。畫歪唔扣，只係冇光。</p>
@@ -1082,6 +1404,8 @@ const BeamGame = (() => {
   $('#bm-again').addEventListener('pointerdown', () => begin());
   $('#bm-open-book').addEventListener('pointerdown', () => { Sound.unlock(); openBook('start'); });
   $('#bm-end-book').addEventListener('pointerdown', () => openBook('end'));
+  $('#bm-open-foes').addEventListener('pointerdown', () => { Sound.unlock(); openBook('start', 'foes'); });
+  $('#bm-end-foes').addEventListener('pointerdown', () => openBook('end', 'foes'));
   $('#bm-book-back').addEventListener('pointerdown', () => { stop(); screen('start'); });
   (function homeHold() {
     let t = 0;
@@ -1098,7 +1422,8 @@ const BeamGame = (() => {
     _dbg: {
       state: () => S, w: () => W, judge, median, CHARS, NUMS, TRACKS, choose, FOES, MOVES,
       /** 測試：開發射台，擺一隻敵人，射一招（absorb = 當第一招俾佢擋） */
-      async stageTest(foeId, moveId, first) { screen('fire'); buildStage(S.type); const f = FOES.find((x) => x.id === foeId); await spawnTarget(f); const m = MOVES.find((x) => x.id === moveId); if (m) await playMove(m, 2, first ? () => absorb(f) : undefined); return 'ok'; },
+      async stageTest(foeId, moveId, first) { screen('fire'); buildStage(S.type); const f = FOES.find((x) => x.id === foeId); await spawnTarget(f); const m = MOVES.find((x) => x.id === moveId); if (m) await playMove(m, 2, first ? () => absorb(f) : undefined); if (first && f.beh === 'play') await interact(f); return 'ok'; },
+      kit: () => dbgKit,
       /** 測試：照住而家要寫嗰筆畫一條（off = 偏移幾多格；rev = 調轉方向） */
       draw(off, rev) {
         if (!W || W.lock) return 'locked';

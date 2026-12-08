@@ -168,8 +168,25 @@ body.bm-launch .bm-go, body.bm-launch #bm-again { opacity: .45; transform: scale
 
 /* 招式簿 */
 /* 22 招：一行一個 Type（7 招），細 mon 就 scroll */
-#bm-book { align-items: flex-start; justify-content: center; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; padding: 3vh 0 15vh; box-sizing: border-box; }
-#bm-book-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1.6vh 1.2vw; width: 90vw; margin: auto 0; }
+#bm-book { flex-direction: column; align-items: center; justify-content: flex-start; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; padding: 3vh 0 15vh; box-sizing: border-box; }
+#bm-book-head { font-weight: 900; font-size: min(3.4vh, 2.6vw); margin: auto 0 1.6vh; text-shadow: 0 2px 0 rgba(0, 0, 0, .4); }
+#bm-book-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1.6vh 1.2vw; width: 90vw; margin: 0 0 auto; }
+/* 怪獸簿（v28）：12 隻，一行 6 隻 */
+#bm-book-grid.foes { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2.4vh 1.6vw; width: 84vw; }
+.bm-fcard { aspect-ratio: .95; position: relative; }
+.bm-fcard .bm-bart svg { width: min(17vh, 10vw); overflow: visible; }
+.bm-fcard .bm-lv { font-size: min(2.4vh, 1.8vw); }
+.bm-fcard.friend { border-color: #ffd84a; box-shadow: 0 5px 0 #c99a1a, 0 0 18px #ffd84a; }
+.bm-fcard.friend .bm-bart svg { animation: bmwave 1.6s ease-in-out infinite; }
+.bm-fcard.tap { animation: bmpop .4s; }
+.bm-friend { position: absolute; top: -1.4vh; right: -.6vw; background: #ffd84a; color: #5a3a00; font-size: min(2vh, 1.5vw); padding: .2vh .8vw; border-radius: 1.4vh; border: 2px solid #fff; }
+@keyframes bmwave { 25% { rotate: -7deg; } 75% { rotate: 7deg; } }
+/* 互動反擊（v28） */
+.bm-dizzy { animation: bmspin 1.1s linear infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes bmspin { to { rotate: 360deg; } }
+.bm-wig { animation: bmwig .4s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes bmwig { 25% { rotate: -7deg; scale: 1.08; } 75% { rotate: 7deg; scale: 1.08; } }
+.bm-bob { animation: bmfloat 2.4s ease-in-out infinite; }
 #bm-book .bm-bcard { touch-action: pan-y; }
 .bm-bcard {
   aspect-ratio: 1.15; border-radius: 2.6vh; border: 4px solid #fff; background: radial-gradient(circle at 35% 25%, #3a4390, #1c2350); color: #fff;
@@ -211,5 +228,12 @@ body[data-screen="fire"] #bm-cap, body[data-screen="start"] #bm-cap { display: n
   #bm-types { flex-direction: column; } .bm-type { width: 80vw; height: 26vh; flex-direction: row; } .bm-type .bm-hero { height: 22vh; }
   .bm-type-moves span { width: 9vw; height: 9vw; } .bm-type-moves { max-width: 44vw; }
   #bm-book-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .bm-bname { font-size: 3.6vw; } .bm-bart svg { width: 12vw; }
+  #bm-book-grid.foes { grid-template-columns: repeat(3, minmax(0, 1fr)); width: 90vw; } .bm-fcard .bm-bart svg { width: 20vw; } .bm-fcard .bm-lv { font-size: 3.4vw; } .bm-friend { font-size: 3vw; } #bm-book-head { font-size: 4.4vw; }
   .bm-move { width: 20vw; height: 20vw; }
+  /* 開始 / 完：大掣一行，細掣（🏠 📖 👾）下一行 */
+  .bm-start-row { flex-wrap: wrap; justify-content: center; max-width: 94vw; gap: 3vh 6vw; }
+  .bm-start-row .bm-round { order: 2; }
+  .bm-start-row::before { content: ''; flex-basis: 100%; order: 1; }
+  .bm-go, #bm-again { width: min(22vh, 36vw); height: min(22vh, 36vw); }
+  #bm-start-hero, #bm-end-hero { height: 34vh; }
 }

@@ -636,11 +636,22 @@
   clips.bm_again2  = { lang: 'yue', text: '再發射一次！' };
   clips.bm_goldwin = { lang: 'yue', text: '閃亮金光，一招就贏！' };
   clips.bm_flyaway = { lang: 'yue', text: '佢飛返太空喇！' };
+  clips.bm_t_octo   = { lang: 'yue', text: '墨墨章魚噴墨呀！用手指抹乾淨！' };
+  clips.bm_t_fox    = { lang: 'yue', text: '閃閃狐識瞬間轉移！佢喺邊度出現，就篤佢！' };
+  clips.bm_t_worm   = { lang: 'yue', text: '鑽地蟲鑽咗落地底！邊度泥土郁郁下，就篤嗰度！' };
+  clips.bm_t_bubble = { lang: 'yue', text: '泡泡怪吹咗好多泡泡！篤爆晒啲泡泡！' };
+  clips.bm_t_frost  = { lang: 'yue', text: '雪雪獸凍住咗光之巨人！快啲篤爛塊冰！' };
+  clips.bm_t_done   = { lang: 'yue', text: '好叻！再發射一次！' };
+  clips.bm_foebook  = { lang: 'yue', text: '怪獸簿。打贏三次，就會變好朋友！' };
+  clips.bm_foe_new  = { lang: 'yue', text: '新怪獸入咗怪獸簿！' };
+  clips.bm_foe_friend = { lang: 'yue', text: '佢同你做咗好朋友！' };
+  clips.bm_foe_locked = { lang: 'yue', text: '仲未見過呢隻怪獸。寫多啲字，就會遇到！' };
+  clips.bm_friend_hi  = { lang: 'yue', text: '佢係你嘅好朋友！' };
   // 字同招式名跟 js/beam-data.js（要喺 voices.js 之前載入；冇載入就冇呢批）
   if (root.BEAM) {
     root.BEAM.CHARS.concat(root.BEAM.NUMS || []).forEach(function (c) { clips['bm_ch_' + c.ch] = { lang: 'yue', text: c.say }; });
     root.BEAM.MOVES.forEach(function (m) { clips['bm_' + m.id] = { lang: 'yue', text: m.name + '！' }; });
-    (root.BEAM.FOES || []).forEach(function (f) { if (f.beh) clips['bm_e_' + f.id] = { lang: 'yue', text: f.name + '出現！' }; });
+    (root.BEAM.FOES || []).forEach(function (f) { if (f.beh) clips['bm_e_' + f.id] = { lang: 'yue', text: f.name + '出現！' }; clips['bm_n_' + f.id] = { lang: 'yue', text: f.name + (f.tip ? '，' + f.tip : '') + '！' }; });
   }
 
   // ---- 普通話怪獸島（York LKG 普通話口試：三組詞語；指示用廣東話，詞語用普通話 zh-CN）----

@@ -133,21 +133,28 @@
   // 招式升級：寫到三粒光嗰陣發射 = +1 練習；夠數升 Lv
   const LV_XP = [0, 3, 8];
 
-  // 敵人（v26）：全部原創。beh = 特別招：
+  // 敵人（v26 / v28）：全部原創。beh = 特別招：
   //   block   = 有盾，第一招打爛個盾，再撳一招先贏
   //   clone   = 第一招打中佢就變三隻，再撳一招全部打晒
   //   counter = 第一招打中佢唔倒，佢反擊（光之盾自動擋住，冇扣嘢），再撳一招先贏
-  // 閃亮金光一招就贏。輸咗嘅敵人係「飛返太空」，唔係死。
+  //   play    = 互動反擊（v28）：Luca 要郁手（篤 / 抹），冇得輸，做完再撳一招先贏；一局最多一隻
+  // 閃亮金光一招就贏。輸咗嘅敵人係「飛返太空」，唔係死。tip = 怪獸簿讀出嚟嘅介紹。
   const FOES = [
     { id: 'rock',  name: '石頭怪' },
     { id: 'cloud', name: '烏雲怪' },
     { id: 'ice',   name: '冰塊怪' },
-    { id: 'claw',  name: '鉗鉗星人', beh: 'clone' },
-    { id: 'robo',  name: '鐵甲機械獸', beh: 'block', shield: '#7fd8ff' },
-    { id: 'slime', name: '啫喱怪', beh: 'block', shield: '#9ff07a' },
-    { id: 'octo',  name: '墨墨章魚', beh: 'counter', shot: ['#5b3a9e', '#b79af0'] },
-    { id: 'horn',  name: '角角龍', beh: 'counter', shot: ['#ff7a2e', '#ffe27a'] }
+    { id: 'claw',  name: '鉗鉗星人', beh: 'clone', tip: '識變分身' },
+    { id: 'robo',  name: '鐵甲機械獸', beh: 'block', shield: '#7fd8ff', tip: '有盾牌' },
+    { id: 'slime', name: '啫喱怪', beh: 'block', shield: '#9ff07a', tip: '有盾牌' },
+    { id: 'horn',  name: '角角龍', beh: 'counter', shot: ['#ff7a2e', '#ffe27a'], tip: '識噴火球' },
+    { id: 'octo',  name: '墨墨章魚', beh: 'play', tip: '識噴墨' },
+    { id: 'fox',   name: '閃閃狐', beh: 'play', tip: '識瞬間轉移' },
+    { id: 'worm',  name: '鑽地蟲', beh: 'play', tip: '識鑽落地底' },
+    { id: 'bubble', name: '泡泡怪', beh: 'play', tip: '識吹泡泡' },
+    { id: 'frost', name: '雪雪獸', beh: 'play', tip: '識凍住光之巨人' }
   ];
+  // 打贏同一隻幾多次變好朋友（怪獸簿）
+  const FRIEND_N = 3;
 
-  root.BEAM = { CHARS, NUMS, TRACKS, TYPES, MOVES, COSTS, LV_XP, FOES };
+  root.BEAM = { CHARS, NUMS, TRACKS, TYPES, MOVES, COSTS, LV_XP, FOES, FRIEND_N };
 })(typeof self !== 'undefined' ? self : this);
