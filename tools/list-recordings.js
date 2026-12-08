@@ -69,7 +69,8 @@ const groups = [
   ['赤洲化石獵人（3D）', /^fs_/],
   ['光線訓練營：字', /^bm_ch_/],
   ['光線訓練營：招式名', /^bm_[mpsg]_/],
-  ['光線訓練營：旁白', /^bm_(?!ch_|[mpsg]_)/]
+  ['光線訓練營：敵人', /^bm_e_/],
+  ['光線訓練營：旁白', /^bm_(?!ch_|e_|[mpsg]_)/]
 ];
 const clips = self.VOICES.clips;
 const out = [];

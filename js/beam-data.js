@@ -109,14 +109,23 @@
     { id: 'm_orb',   type: 'multi', name: '光球',     fx: 'orb',    c: ['#b98cff', '#ffffff'] },
     { id: 'm_disc',  type: 'multi', name: '光輪',     fx: 'disc',   c: ['#7df0d0', '#ffffff'] },
     { id: 'm_cross', type: 'multi', name: '十字光炮', fx: 'cross',  c: ['#ff8fb0', '#ffffff'] },
+    { id: 'm_star',  type: 'multi', name: '星星光鏢', fx: 'star',   c: ['#ffe14a', '#ffffff'] },
+    { id: 'm_spiral', type: 'multi', name: '螺旋光線', fx: 'spiral', c: ['#7fd8ff', '#ff9ad8'] },
+    { id: 'm_twin',  type: 'multi', name: '分身光線', fx: 'twin',   c: ['#b98cff', '#ffffff'] },
     { id: 'p_fire',  type: 'power', name: '火焰球',   fx: 'fire',   c: ['#ff7a2e', '#ffe27a'], start: true },
     { id: 'p_wave',  type: 'power', name: '力量波',   fx: 'wave',   c: ['#ff5a4a', '#ffd0a0'] },
     { id: 'p_pillar', type: 'power', name: '火山光柱', fx: 'pillar', c: ['#ff9a2e', '#fff0a0'] },
     { id: 'p_sun',   type: 'power', name: '太陽光炮', fx: 'sun',    c: ['#ffc93e', '#ffffff'] },
+    { id: 'p_fist',  type: 'power', name: '巨人光拳', fx: 'fist',   c: ['#ff5a4a', '#ffe27a'] },
+    { id: 'p_quake', type: 'power', name: '地震波',   fx: 'quake',  c: ['#c98a4a', '#ffd0a0'] },
+    { id: 'p_dragon', type: 'power', name: '火龍',    fx: 'dragon', c: ['#ff7a2e', '#ffe27a'] },
     { id: 's_ice',   type: 'sky',   name: '冰凍光線', fx: 'ice',    c: ['#9fd0ff', '#ffffff'], start: true },
     { id: 's_bolt',  type: 'sky',   name: '閃電',     fx: 'bolt',   c: ['#ffe94a', '#ffffff'] },
     { id: 's_wind',  type: 'sky',   name: '旋風',     fx: 'wind',   c: ['#b8f0ff', '#ffffff'] },
     { id: 's_rain',  type: 'sky',   name: '流星雨',   fx: 'rain',   c: ['#c9a8ff', '#fff6c8'] },
+    { id: 's_bubble', type: 'sky',  name: '泡泡彈',   fx: 'bubble', c: ['#8fe3ff', '#ffffff'] },
+    { id: 's_comet', type: 'sky',   name: '彗星衝擊', fx: 'comet',  c: ['#9fd0ff', '#fff6c8'] },
+    { id: 's_aurora', type: 'sky',  name: '極光幕',   fx: 'aurora', c: ['#6fe0b0', '#c9a8ff'] },
     { id: 'g_gold',  type: 'gold',  name: '閃亮金光', fx: 'gold',   c: ['#ffd84a', '#ffffff'] }
   ];
   // 學新招要幾多粒光（第 1 招、第 2 招……）；最後一招係金光
@@ -124,5 +133,21 @@
   // 招式升級：寫到三粒光嗰陣發射 = +1 練習；夠數升 Lv
   const LV_XP = [0, 3, 8];
 
-  root.BEAM = { CHARS, NUMS, TRACKS, TYPES, MOVES, COSTS, LV_XP };
+  // 敵人（v26）：全部原創。beh = 特別招：
+  //   block   = 有盾，第一招打爛個盾，再撳一招先贏
+  //   clone   = 第一招打中佢就變三隻，再撳一招全部打晒
+  //   counter = 第一招打中佢唔倒，佢反擊（光之盾自動擋住，冇扣嘢），再撳一招先贏
+  // 閃亮金光一招就贏。輸咗嘅敵人係「飛返太空」，唔係死。
+  const FOES = [
+    { id: 'rock',  name: '石頭怪' },
+    { id: 'cloud', name: '烏雲怪' },
+    { id: 'ice',   name: '冰塊怪' },
+    { id: 'claw',  name: '鉗鉗星人', beh: 'clone' },
+    { id: 'robo',  name: '鐵甲機械獸', beh: 'block', shield: '#7fd8ff' },
+    { id: 'slime', name: '啫喱怪', beh: 'block', shield: '#9ff07a' },
+    { id: 'octo',  name: '墨墨章魚', beh: 'counter', shot: ['#5b3a9e', '#b79af0'] },
+    { id: 'horn',  name: '角角龍', beh: 'counter', shot: ['#ff7a2e', '#ffe27a'] }
+  ];
+
+  root.BEAM = { CHARS, NUMS, TRACKS, TYPES, MOVES, COSTS, LV_XP, FOES };
 })(typeof self !== 'undefined' ? self : this);

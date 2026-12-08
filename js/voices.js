@@ -630,10 +630,17 @@
   clips.bm_idle    = { lang: 'yue', text: '用手指畫條光線啦。' };
   clips.bm_go_num  = { lang: 'yue', text: '今日寫數字！' };
   clips.bm_go_zi   = { lang: 'yue', text: '今日寫中文字！' };
+  clips.bm_block   = { lang: 'yue', text: '佢有盾牌擋住！盾牌爛咗，再發射一次！' };
+  clips.bm_clone   = { lang: 'yue', text: '佢變咗三隻！再發射一次，全部打晒！' };
+  clips.bm_counter = { lang: 'yue', text: '佢反擊呀！光之盾！擋住咗！' };
+  clips.bm_again2  = { lang: 'yue', text: '再發射一次！' };
+  clips.bm_goldwin = { lang: 'yue', text: '閃亮金光，一招就贏！' };
+  clips.bm_flyaway = { lang: 'yue', text: '佢飛返太空喇！' };
   // 字同招式名跟 js/beam-data.js（要喺 voices.js 之前載入；冇載入就冇呢批）
   if (root.BEAM) {
     root.BEAM.CHARS.concat(root.BEAM.NUMS || []).forEach(function (c) { clips['bm_ch_' + c.ch] = { lang: 'yue', text: c.say }; });
     root.BEAM.MOVES.forEach(function (m) { clips['bm_' + m.id] = { lang: 'yue', text: m.name + '！' }; });
+    (root.BEAM.FOES || []).forEach(function (f) { if (f.beh) clips['bm_e_' + f.id] = { lang: 'yue', text: f.name + '出現！' }; });
   }
 
   // ---- 普通話怪獸島（York LKG 普通話口試：三組詞語；指示用廣東話，詞語用普通話 zh-CN）----

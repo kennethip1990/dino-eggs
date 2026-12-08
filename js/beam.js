@@ -8,7 +8,7 @@
  * 測試：beam.html?fast = 唔等語音 / 動畫；BeamGame._dbg。
  */
 const BeamGame = (() => {
-  const { CHARS, NUMS, TRACKS, TYPES, MOVES, COSTS, LV_XP } = self.BEAM;
+  const { CHARS, NUMS, TRACKS, TYPES, MOVES, COSTS, LV_XP, FOES } = self.BEAM;
   const $ = (s) => document.querySelector(s);
   const FAST = new URLSearchParams(location.search).has('fast');
   const wait = (ms) => new Promise((r) => setTimeout(r, FAST ? Math.min(ms, 40) : ms));
@@ -199,6 +199,11 @@ const BeamGame = (() => {
   const heroSvg = (t, cls) => `<svg viewBox="0 0 200 260" class="bm-hero ${cls || ''}" style="${typeStyle(t)}" aria-hidden="true">${heroInner()}</svg>`;
 
   // ---------- 招式圖示（卡 / 掣）----------
+  function starD(cx, cy, r) {
+    let d = '';
+    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.45 : r; d += (i ? 'L' : 'M') + (cx + Math.cos(a) * q).toFixed(1) + ' ' + (cy + Math.sin(a) * q).toFixed(1); }
+    return d + 'Z';
+  }
   function moveIcon(m) {
     const [a, b] = m.c;
     const g = {
@@ -214,7 +219,16 @@ const BeamGame = (() => {
       bolt:   `<path d="M38 4 14 34h14l-6 22 28-32H36z" fill="${a}" stroke="${b}" stroke-width="2" stroke-linejoin="round"/>`,
       wind:   `<path d="M12 12H52M16 24H48M22 36H42M28 48H36" stroke="${a}" stroke-width="7" stroke-linecap="round"/>`,
       rain:   `<path d="M8 8 26 26M28 6 46 24M14 30 32 48" stroke="${a}" stroke-width="5" stroke-linecap="round"/><circle cx="28" cy="28" r="5" fill="${b}"/><circle cx="48" cy="26" r="5" fill="${b}"/><circle cx="34" cy="50" r="5" fill="${b}"/>`,
-      gold:   `<path d="M32 4 39 22 58 24 44 36 48 55 32 45 16 55 20 36 6 24 25 22Z" fill="${a}" stroke="${b}" stroke-width="2.5" stroke-linejoin="round"/>`
+      gold:   `<path d="M32 4 39 22 58 24 44 36 48 55 32 45 16 55 20 36 6 24 25 22Z" fill="${a}" stroke="${b}" stroke-width="2.5" stroke-linejoin="round"/>`,
+      star:   `<path d="${starD(16, 18, 10)}${starD(44, 16, 9)}${starD(30, 42, 12)}" fill="${a}" stroke="${b}" stroke-width="2" stroke-linejoin="round"/>`,
+      spiral: `<path d="M6 30Q14 12 22 30T38 30T54 30" fill="none" stroke="${a}" stroke-width="6" stroke-linecap="round"/><path d="M6 30Q14 48 22 30T38 30T54 30" fill="none" stroke="${b}" stroke-width="6" stroke-linecap="round"/>`,
+      twin:   `<path d="M8 12 54 30M8 30H54M8 48 54 30" stroke="${a}" stroke-width="7" stroke-linecap="round"/><circle cx="54" cy="30" r="7" fill="${b}"/>`,
+      fist:   `<path d="M10 22H22M6 32H22M10 42H22" stroke="${b}" stroke-width="4" stroke-linecap="round"/><rect x="24" y="14" width="28" height="32" rx="9" fill="${a}"/><circle cx="52" cy="20" r="6" fill="${a}"/><circle cx="53" cy="30" r="6" fill="${a}"/><circle cx="52" cy="40" r="6" fill="${a}"/><path d="M30 38Q40 40 44 46" stroke="${b}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`,
+      quake:  `<path d="M6 54 16 32 26 54ZM22 54 34 10 46 54ZM40 54 50 30 60 54Z" fill="${a}"/><path d="M4 55H60" stroke="${b}" stroke-width="4" stroke-linecap="round"/>`,
+      dragon: `<circle cx="10" cy="40" r="5" fill="${b}"/><circle cx="19" cy="32" r="6.5" fill="${a}"/><circle cx="29" cy="38" r="7.5" fill="${b}"/><circle cx="39" cy="30" r="8.5" fill="${a}"/><circle cx="50" cy="24" r="11" fill="${a}"/><circle cx="54" cy="21" r="2.8" fill="#222"/><path d="M44 14 42 6M52 13 54 5" stroke="${b}" stroke-width="3" stroke-linecap="round"/>`,
+      bubble: `<circle cx="22" cy="34" r="14" fill="${a}" fill-opacity=".35" stroke="${a}" stroke-width="3"/><circle cx="44" cy="22" r="10" fill="${a}" fill-opacity=".35" stroke="${a}" stroke-width="3"/><circle cx="46" cy="46" r="7" fill="${a}" fill-opacity=".35" stroke="${a}" stroke-width="3"/><circle cx="17" cy="29" r="4" fill="${b}"/>`,
+      comet:  `<path d="M6 6 40 40M16 4 42 34M4 16 34 42" stroke="${a}" stroke-width="5" stroke-linecap="round" opacity=".8"/><circle cx="44" cy="42" r="12" fill="${b}" stroke="${a}" stroke-width="4"/>`,
+      aurora: `<path d="M14 4Q6 20 14 32T14 56M32 4Q24 20 32 32T32 56M50 4Q42 20 50 32T50 56" fill="none" stroke="${a}" stroke-width="8" stroke-linecap="round" opacity=".85"/><path d="M32 4Q24 20 32 32T32 56" fill="none" stroke="${b}" stroke-width="8" stroke-linecap="round"/>`
     }[m.fx];
     return `<svg viewBox="0 0 64 60" aria-hidden="true">${g}</svg>`;
   }
@@ -424,36 +438,173 @@ const BeamGame = (() => {
   }
   function setHeroType(t) { stage.hero.setAttribute('style', typeStyle(t)); }
   const pose = (p) => stage.hero.setAttribute('class', 'bm-hero ' + (p || ''));
-  function spawnTarget() {
-    const kind = pick(['rock', 'cloud', 'ice']);
+  // ---------- 敵人（全部原創）----------
+  let lastFoe = '';
+  function pickFoe() {
+    const sp = FOES.filter((f) => f.beh && f.id !== lastFoe), pl = FOES.filter((f) => !f.beh && f.id !== lastFoe);
+    const f = pick(Math.random() < 0.55 && sp.length ? sp : pl.length ? pl : sp) || FOES[0];
+    lastFoe = f.id;
+    return f;
+  }
+  const DK = '#1c2350';
+  function eye(p, x, y, r, dx) { el('circle', { cx: x, cy: y, r, fill: '#fff', stroke: DK, 'stroke-width': 2.5 }, p); el('circle', { cx: x + (dx || -r * 0.35), cy: y + 1, r: r * 0.48, fill: DK }, p); }
+  function foeArt(id, p) {
+    if (id === 'rock') {
+      el('path', { d: 'M-62-20-30-62 28-58 64-14 52 44 6 66-48 46Z', fill: '#8b8fa3', stroke: '#5d6177', 'stroke-width': 5, 'stroke-linejoin': 'round' }, p);
+      el('circle', { cx: -18, cy: -12, r: 12, fill: '#73778c' }, p); el('circle', { cx: 24, cy: 18, r: 9, fill: '#73778c' }, p); el('circle', { cx: 18, cy: -30, r: 6, fill: '#73778c' }, p);
+    } else if (id === 'cloud') {
+      [[-40, 10, 34], [0, -16, 44], [42, 8, 36], [0, 22, 40]].forEach(([x, y, r]) => el('circle', { cx: x, cy: y, r, fill: '#565a78' }, p));
+      el('path', { d: 'M-28 4 -12 10M12 10 28 4', stroke: '#2e3150', 'stroke-width': 5, 'stroke-linecap': 'round' }, p);
+    } else if (id === 'ice') {
+      el('path', { d: 'M0-74 46-30 34 50-34 50-46-30Z', fill: '#bfe6ff', stroke: '#7fbfe8', 'stroke-width': 5, 'stroke-linejoin': 'round', opacity: 0.92 }, p);
+      el('path', { d: 'M-20-30 8-50M-26 6 18-26', stroke: '#fff', 'stroke-width': 5, 'stroke-linecap': 'round', opacity: 0.8 }, p);
+    } else if (id === 'claw') {
+      // 鉗鉗星人：圓頭紫色外星人，三隻眼，兩隻大鉗
+      const P = '#8a5cd6', P2 = '#5b3a9e', OR = '#ff8a3d';
+      el('path', { d: 'M-30 4-56-34M30 4 56-34', stroke: P2, 'stroke-width': 14, 'stroke-linecap': 'round' }, p);
+      el('path', { d: 'M-46-70A24 24 0 1 0-46-28', fill: 'none', stroke: OR, 'stroke-width': 15, 'stroke-linecap': 'round' }, p);
+      el('path', { d: 'M46-70A24 24 0 1 1 46-28', fill: 'none', stroke: OR, 'stroke-width': 15, 'stroke-linecap': 'round' }, p);
+      el('ellipse', { cx: -20, cy: 66, rx: 14, ry: 8, fill: P2 }, p); el('ellipse', { cx: 20, cy: 66, rx: 14, ry: 8, fill: P2 }, p);
+      el('ellipse', { cx: 0, cy: 24, rx: 38, ry: 44, fill: P, stroke: P2, 'stroke-width': 5 }, p);
+      el('ellipse', { cx: 0, cy: 34, rx: 22, ry: 24, fill: '#b79af0' }, p);
+      el('path', { d: 'M-12-56-22-84M12-56 22-84', stroke: P2, 'stroke-width': 4, 'stroke-linecap': 'round' }, p);
+      el('circle', { cx: -22, cy: -86, r: 6, fill: '#ffe14a' }, p); el('circle', { cx: 22, cy: -86, r: 6, fill: '#ffe14a' }, p);
+      el('circle', { cx: 0, cy: -26, r: 34, fill: P, stroke: P2, 'stroke-width': 5 }, p);
+      eye(p, -14, -30, 9); eye(p, 14, -30, 9); eye(p, 0, -48, 7);
+      el('path', { d: 'M-10-10-5-6 0-10 5-6 10-10', fill: 'none', stroke: P2, 'stroke-width': 3.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, p);
+    } else if (id === 'robo') {
+      const G = '#a9b4cf', G2 = '#5d6787';
+      el('rect', { x: -32, y: 44, width: 22, height: 28, rx: 6, fill: G2 }, p); el('rect', { x: 10, y: 44, width: 22, height: 28, rx: 6, fill: G2 }, p);
+      el('rect', { x: -68, y: -10, width: 22, height: 52, rx: 11, fill: G, stroke: G2, 'stroke-width': 4 }, p);
+      el('rect', { x: 46, y: -10, width: 22, height: 52, rx: 11, fill: G, stroke: G2, 'stroke-width': 4 }, p);
+      el('rect', { x: -46, y: -18, width: 92, height: 66, rx: 14, fill: G, stroke: G2, 'stroke-width': 5 }, p);
+      el('rect', { x: -24, y: -4, width: 48, height: 28, rx: 7, fill: G2 }, p);
+      el('circle', { cx: -11, cy: 10, r: 6, fill: '#ffd84a' }, p); el('circle', { cx: 11, cy: 10, r: 6, fill: '#6fe07a' }, p);
+      el('path', { d: 'M0-74V-92', stroke: G2, 'stroke-width': 5, 'stroke-linecap': 'round' }, p); el('circle', { cx: 0, cy: -96, r: 7, fill: '#ff5a5a' }, p);
+      el('rect', { x: -36, y: -76, width: 72, height: 54, rx: 13, fill: G, stroke: G2, 'stroke-width': 5 }, p);
+      el('rect', { x: -27, y: -64, width: 54, height: 20, rx: 10, fill: DK }, p);
+      el('circle', { cx: -12, cy: -54, r: 5.5, fill: '#7fd8ff' }, p); el('circle', { cx: 12, cy: -54, r: 5.5, fill: '#7fd8ff' }, p);
+      el('path', { d: 'M-14-34H14', stroke: G2, 'stroke-width': 4, 'stroke-linecap': 'round' }, p);
+    } else if (id === 'slime') {
+      el('path', { d: 'M-70 56Q-76-30-30-58Q0-76 30-58Q76-30 70 56Q0 70-70 56Z', fill: '#6fe07a', stroke: '#3fae5a', 'stroke-width': 5, opacity: 0.95 }, p);
+      el('ellipse', { cx: -36, cy: -26, rx: 9, ry: 16, fill: '#fff', opacity: 0.5, transform: 'rotate(25 -36 -26)' }, p);
+      el('circle', { cx: 34, cy: 34, r: 7, fill: '#bff7a8' }, p); el('circle', { cx: -42, cy: 38, r: 4, fill: '#bff7a8' }, p);
+      eye(p, -20, -10, 11); eye(p, 20, -10, 11);
+      el('path', { d: 'M-18 16Q0 32 18 16', fill: 'none', stroke: '#2e7a3a', 'stroke-width': 5, 'stroke-linecap': 'round' }, p);
+    } else if (id === 'octo') {
+      for (let i = 0; i < 6; i++) { const x = -50 + i * 20; el('path', { d: `M${x} 8Q${x - 14} 40 ${x + 2} 56Q${x + 14} 68 ${x + 4} 76`, fill: 'none', stroke: '#d96aa8', 'stroke-width': 13, 'stroke-linecap': 'round' }, p); }
+      el('ellipse', { cx: 0, cy: -18, rx: 50, ry: 48, fill: '#f08ac0', stroke: '#b84f8c', 'stroke-width': 5 }, p);
+      el('circle', { cx: 24, cy: -46, r: 7, fill: '#ffb8de' }, p); el('circle', { cx: -30, cy: -44, r: 5, fill: '#ffb8de' }, p);
+      eye(p, -18, -12, 11); eye(p, 18, -12, 11);
+      el('ellipse', { cx: -6, cy: 14, rx: 8, ry: 6, fill: '#b84f8c' }, p);
+    } else if (id === 'horn') {
+      // 角角龍：綠色細恐龍怪獸，面向左邊
+      const Gn = '#4fae5a', Gd = '#2e7a3a';
+      el('path', { d: 'M30 40Q80 52 90 18', fill: 'none', stroke: Gn, 'stroke-width': 18, 'stroke-linecap': 'round' }, p);
+      el('path', { d: 'M34-30 58-38 44-12ZM46-6 72-4 52 14ZM46 22 70 30 48 40Z', fill: '#ffe27a', stroke: '#d0a830', 'stroke-width': 2.5, 'stroke-linejoin': 'round' }, p);
+      el('ellipse', { cx: -14, cy: 66, rx: 16, ry: 9, fill: Gd }, p); el('ellipse', { cx: 24, cy: 66, rx: 16, ry: 9, fill: Gd }, p);
+      el('ellipse', { cx: 8, cy: 16, rx: 42, ry: 50, fill: Gn, stroke: Gd, 'stroke-width': 5 }, p);
+      el('ellipse', { cx: -6, cy: 26, rx: 24, ry: 34, fill: '#c9f0a0' }, p);
+      el('path', { d: 'M-28 8-48 18', stroke: Gn, 'stroke-width': 11, 'stroke-linecap': 'round' }, p);
+      el('circle', { cx: -22, cy: -38, r: 30, fill: Gn, stroke: Gd, 'stroke-width': 5 }, p);
+      el('ellipse', { cx: -46, cy: -28, rx: 20, ry: 15, fill: '#5fc06a', stroke: Gd, 'stroke-width': 4 }, p);
+      el('path', { d: 'M-32-64-22-100-12-64Z', fill: '#ffe27a', stroke: '#d0a830', 'stroke-width': 3, 'stroke-linejoin': 'round' }, p);
+      eye(p, -26, -46, 9);
+      el('circle', { cx: -58, cy: -32, r: 2.5, fill: Gd }, p);
+      el('path', { d: 'M-62-18-58-12-54-18-50-12-46-18', fill: '#fff', stroke: Gd, 'stroke-width': 2, 'stroke-linejoin': 'round' }, p);
+    }
+  }
+  function spawnTarget(foe) {
+    foe = foe || pick(FOES.filter((f) => !f.beh));
     const g = stage.tg;
     g.innerHTML = '';
     g.setAttribute('transform', `translate(${T[0]} ${T[1]})`);
+    stage.foe = foe; stage.clones = null; stage.shield = null;
     const inner = el('g', { class: 'bm-tgt-in' }, g);
-    if (kind === 'rock') {
-      el('path', { d: 'M-62-20-30-62 28-58 64-14 52 44 6 66-48 46Z', fill: '#8b8fa3', stroke: '#5d6177', 'stroke-width': 5, 'stroke-linejoin': 'round' }, inner);
-      el('circle', { cx: -18, cy: -12, r: 12, fill: '#73778c' }, inner); el('circle', { cx: 24, cy: 18, r: 9, fill: '#73778c' }, inner); el('circle', { cx: 18, cy: -30, r: 6, fill: '#73778c' }, inner);
-    } else if (kind === 'cloud') {
-      [[-40, 10, 34], [0, -16, 44], [42, 8, 36], [0, 22, 40]].forEach(([x, y, r]) => el('circle', { cx: x, cy: y, r, fill: '#565a78' }, inner));
-      el('path', { d: 'M-28 4 -12 10M12 10 28 4', stroke: '#2e3150', 'stroke-width': 5, 'stroke-linecap': 'round' }, inner);
-    } else {
-      el('path', { d: 'M0-74 46-30 34 50-34 50-46-30Z', fill: '#bfe6ff', stroke: '#7fbfe8', 'stroke-width': 5, 'stroke-linejoin': 'round', opacity: 0.92 }, inner);
-      el('path', { d: 'M-20-30 8-50M-26 6 18-26', stroke: '#fff', 'stroke-width': 5, 'stroke-linecap': 'round', opacity: 0.8 }, inner);
+    const body = el('g', {}, inner);
+    foeArt(foe.id, body);
+    if (foe.beh === 'block') {
+      const sh = el('g', {}, inner);
+      el('circle', { r: 104, fill: foe.shield, opacity: 0.22 }, sh);
+      el('circle', { r: 104, fill: 'none', stroke: foe.shield, 'stroke-width': 7, opacity: 0.9 }, sh);
+      el('path', { d: 'M-60-60Q-80-30-74 0', fill: 'none', stroke: '#fff', 'stroke-width': 6, 'stroke-linecap': 'round', opacity: 0.7 }, sh);
+      stage.shield = sh;
     }
     return tw(350, (k) => inner.setAttribute('transform', `scale(${ease(k)})`));
   }
+  // 第一招打中特別敵人：擋 / 分身 / 反擊
+  async function absorb(foe) {
+    const inner = stage.tg.querySelector('.bm-tgt-in');
+    if (foe.beh === 'block' && stage.shield) {
+      Sound.sfx.clash();
+      const sh = stage.shield;
+      el('path', { d: 'M-20-100-4-40-30 0 6 40-10 100M-4-40 40-60M-30 0-90 10M6 40 70 50', fill: 'none', stroke: '#fff', 'stroke-width': 6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, sh);
+      await tw(300, (k) => inner.setAttribute('transform', `translate(${Math.sin(k * 40) * 8 * (1 - k)} 0)`));
+      Sound.sfx.pop();
+      const shards = Array.from({ length: 10 }, (_, i) => { const a = (i / 10) * 6.28; return { e: el('path', { d: 'M0-14 12 8-10 10Z', fill: foe.shield, opacity: 0.8 }, stage.tg), a }; });
+      sh.remove(); stage.shield = null;
+      await tw(500, (k) => shards.forEach((x) => { const d = 100 + k * 90; x.e.setAttribute('transform', `translate(${Math.cos(x.a) * d} ${Math.sin(x.a) * d}) rotate(${k * 300})`); x.e.setAttribute('opacity', 0.8 * (1 - k)); }));
+      shards.forEach((x) => x.e.remove());
+    } else if (foe.beh === 'clone') {
+      Sound.sfx.whoosh();
+      await tw(260, (k) => inner.setAttribute('transform', `translate(${Math.sin(k * 30) * 10} 0)`));
+      const spots = [[-170, -120], [-160, 130]];
+      const cl = spots.map(([x, y]) => { const c = inner.cloneNode(true); c.removeAttribute('transform'); const w = el('g', { opacity: 0 }, stage.tg); w.appendChild(c); w.dataset.x = x; w.dataset.y = y; return w; });
+      Sound.sfx.boing();
+      await tw(450, (k) => cl.forEach((w) => { const e = ease(k); w.setAttribute('transform', `translate(${w.dataset.x * e} ${w.dataset.y * e})`); w.setAttribute('opacity', 0.35 + 0.65 * e); }));
+      stage.clones = cl;
+    } else if (foe.beh === 'counter') {
+      await tw(320, (k) => inner.setAttribute('transform', `rotate(${Math.sin(k * 30) * 10 * (1 - k)})`));
+      const v = say(['bm_counter']);
+      await counterShot(foe);
+      await v;
+    }
+  }
+  // 敵人反擊 → 光之盾自動擋住（冇扣嘢）
+  async function counterShot(foe) {
+    Sound.sfx[foe.id === 'octo' ? 'bubble' : 'roar']();
+    const B = [O[0] + 90, O[1] - 20];
+    pose('push');
+    const sh = el('g', { transform: `translate(${B[0]} ${B[1]}) scale(0)` }, stage.front);
+    el('path', { d: 'M0-130 56-66V66L0 130-56 66V-66Z', fill: '#8fe3ff', opacity: 0.35 }, sh);
+    el('path', { d: 'M0-130 56-66V66L0 130-56 66V-66Z', fill: 'none', stroke: '#fff', 'stroke-width': 7, 'stroke-linejoin': 'round' }, sh);
+    el('path', { d: 'M0-96 36-52V52L0 96-36 52V-52Z', fill: 'none', stroke: '#8fe3ff', 'stroke-width': 4, 'stroke-linejoin': 'round' }, sh);
+    const ball = el('g', {}, stage.front);
+    el('circle', { r: 26, fill: foe.shot[0], opacity: 0.5 }, ball); el('circle', { r: 17, fill: foe.shot[0] }, ball); el('circle', { cx: -5, cy: -5, r: 7, fill: foe.shot[1] }, ball);
+    const from = foe.id === 'horn' ? [T[0] - 60, T[1] - 30] : [T[0] - 20, T[1] + 10];
+    await Promise.all([
+      tw(260, (k) => sh.setAttribute('transform', `translate(${B[0]} ${B[1]}) scale(${ease(k)})`)),
+      fly(ball, from, [B[0] + 40, B[1] + 10], 700, 70, 360, 1)
+    ]);
+    ball.remove();
+    Sound.sfx.clash(); Sound.sfx.pop();
+    const P = [B[0] + 40, B[1] + 10];
+    const dots = Array.from({ length: 9 }, (_, i) => { const a = (i / 8 - 0.5) * 2.6; return { e: el('circle', { r: rnd(5, 10), fill: i % 2 ? foe.shot[0] : foe.shot[1] }, stage.front), a }; });
+    await tw(450, (k) => {
+      dots.forEach((d) => { const r = 20 + k * 80; d.e.setAttribute('cx', P[0] + Math.cos(d.a) * r); d.e.setAttribute('cy', P[1] + Math.sin(d.a) * r); d.e.setAttribute('opacity', 1 - k); });
+      sh.setAttribute('opacity', 1 - Math.max(0, k - 0.5) * 2);
+    });
+    dots.forEach((d) => d.e.remove()); sh.remove();
+    pose('');
+  }
   function burst(n, cols) {
     Sound.sfx.pop(); Sound.sfx.hatch();
-    const inner = stage.tg.firstChild;
+    const inner = stage.tg.querySelector('.bm-tgt-in'), away = !!(stage.foe && stage.foe.beh), clones = stage.clones || [];
     const parts = Array.from({ length: n }, (_, i) => {
       const a = (i / n) * Math.PI * 2 + rnd(-0.2, 0.2), d = rnd(70, 190);
       return { e: el('path', { d: 'M0-9 2.6-2.8 9-2.5 4 1.6 5.6 8 0 4.5-5.6 8-4 1.6-9-2.5-2.6-2.8Z', fill: pick(cols) }, stage.front), dx: Math.cos(a) * d, dy: Math.sin(a) * d, s: rnd(0.9, 2) };
     });
-    return tw(650, (k) => {
+    if (away) Sound.sfx.whoosh();
+    return tw(away ? 900 : 650, (k) => {
       const e = 1 - Math.pow(1 - k, 2);
-      if (inner) { inner.setAttribute('transform', `scale(${1 + e * 0.6})`); inner.setAttribute('opacity', 1 - e); }
+      if (inner) {
+        // 特別敵人：轉圈圈飛返太空（唔係死）
+        if (away) inner.setAttribute('transform', `translate(${e * 240} ${-e * 460}) rotate(${e * 540}) scale(${1 - e * 0.85})`);
+        else { inner.setAttribute('transform', `scale(${1 + e * 0.6})`); inner.setAttribute('opacity', 1 - e); }
+      }
+      clones.forEach((w) => w.setAttribute('opacity', 1 - e));
       parts.forEach((p) => { p.e.setAttribute('transform', `translate(${T[0] + p.dx * e} ${T[1] + p.dy * e}) scale(${p.s * (1 - k * 0.5)}) rotate(${k * 200})`); p.e.setAttribute('opacity', 1 - k * k); });
-    }).then(() => { parts.forEach((p) => p.e.remove()); stage.tg.innerHTML = ''; });
+    }).then(() => { parts.forEach((p) => p.e.remove()); stage.tg.innerHTML = ''; stage.clones = null; });
   }
   // 一條光線：由 a 射去 b
   async function ray(a, b, w, c, ms, parent) {
@@ -575,11 +726,133 @@ const BeamGame = (() => {
       const rays = await Promise.all(cols.map((col, i) => ray([O[0], O[1] + (i - 3) * 16], [T[0], T[1] + (i - 3) * 5], 12 + 3 * L, [col, '#fff'], 0)));
       hit(); await rays[0].hold(); await Promise.all(rays.map((r) => r.fade()));
       setHeroType(stage.type);
+    },
+    // ---- v26 新招 ----
+    async star(L, c, hit) {
+      pose('throw'); Sound.sfx.saber();
+      const n = 3 + L;
+      const st = Array.from({ length: n }, (_, i) => { const g = el('g', { opacity: 0 }, stage.front); el('path', { d: starD(0, 0, 18 + 4 * L), fill: c[0], stroke: c[1], 'stroke-width': 3, 'stroke-linejoin': 'round' }, g); return { g, arc: (i - (n - 1) / 2) * 70, d: i * 0.08 }; });
+      let done = false;
+      await tw(850, (k) => st.forEach((s) => {
+        const q = Math.min(1, Math.max(0, (k - s.d) / 0.7)), e = ease(q);
+        s.g.setAttribute('transform', `translate(${lerp(O[0], T[0], e)} ${lerp(O[1], T[1], e) + Math.sin(e * Math.PI) * s.arc}) rotate(${q * 720})`);
+        s.g.setAttribute('opacity', q > 0 && q < 1 ? 1 : 0);
+        if (q >= 1 && !done) { done = true; hit(); }
+      }));
+      st.forEach((s) => s.g.remove()); if (!done) hit();
+    },
+    async spiral(L, c, hit) {
+      pose('aim'); Sound.sfx.beam();
+      const w = 8 + 3 * L, amp = 24 + 8 * L;
+      const A = el('path', { fill: 'none', stroke: c[0], 'stroke-width': w, 'stroke-linecap': 'round' }, stage.front);
+      const B = el('path', { fill: 'none', stroke: c[1], 'stroke-width': w, 'stroke-linecap': 'round' }, stage.front);
+      const pts = (ph, k) => { const a = []; for (let i = 0; i <= Math.max(1, Math.round(40 * k)); i++) { const q = i / 40; a.push([lerp(O[0], T[0], q), lerp(O[1], T[1], q) + Math.sin(q * Math.PI * 6 + ph) * amp * Math.min(1, q * 4)]); } return a; };
+      await tw(450, (k) => { A.setAttribute('d', dAttr(pts(0, k))); B.setAttribute('d', dAttr(pts(Math.PI, k))); });
+      hit();
+      await tw(520, (k) => { A.setAttribute('d', dAttr(pts(k * 14, 1))); B.setAttribute('d', dAttr(pts(Math.PI + k * 14, 1))); });
+      await tw(220, (k) => [A, B].forEach((x) => x.setAttribute('opacity', 1 - k))); A.remove(); B.remove();
+    },
+    async twin(L, c, hit) {
+      pose('aim'); Sound.sfx.zap();
+      const spots = [[10, 40], [190, 20]];
+      const gh = spots.map(([x, y]) => { const h = el('svg', { x: 90, y: 190, width: 200, height: 260, viewBox: '0 0 200 260', class: 'bm-hero aim', style: stage.hero.getAttribute('style'), opacity: 0 }, stage.back); h.innerHTML = heroInner(); return { h, x, y }; });
+      await tw(320, (k) => gh.forEach((g) => { const e = ease(k); g.h.setAttribute('x', lerp(110, g.x, e)); g.h.setAttribute('y', lerp(210, g.y, e)); g.h.setAttribute('opacity', 0.55 * e); }));
+      Sound.sfx.beam();
+      const rays = await Promise.all([ray(O, T, 16 + 8 * L, c, 0)].concat(gh.map((g) => ray([g.x + 200, g.y + 90], T, 10 + 5 * L, c, 0))));
+      hit(); await rays[0].hold(); await Promise.all(rays.map((r) => r.fade()));
+      await tw(250, (k) => gh.forEach((g) => g.h.setAttribute('opacity', 0.55 * (1 - k)))); gh.forEach((g) => g.h.remove());
+    },
+    async fist(L, c, hit) {
+      pose('push'); Sound.sfx.whoosh();
+      const g = el('g', {}, stage.front), s = 1 + 0.25 * L;
+      const f = el('g', { transform: `scale(${s})` }, g);
+      el('path', { d: 'M-80-22H-40M-92 0H-44M-80 22H-40', stroke: c[1], 'stroke-width': 7, 'stroke-linecap': 'round', opacity: 0.75 }, f);
+      el('rect', { x: -34, y: -30, width: 58, height: 60, rx: 18, fill: c[0], stroke: '#fff', 'stroke-width': 4 }, f);
+      [-19, 0, 19].forEach((y) => el('circle', { cx: 26, cy: y, r: 11, fill: c[0], stroke: '#fff', 'stroke-width': 3 }, f));
+      el('path', { d: 'M-14 12Q6 14 14 28', fill: 'none', stroke: c[1], 'stroke-width': 6, 'stroke-linecap': 'round' }, f);
+      await fly(g, O, T, 480, 0, 0, 1.25);
+      g.remove(); Sound.sfx.thump(); hit();
+      const ring = el('circle', { cx: T[0], cy: T[1], r: 20, fill: 'none', stroke: c[1], 'stroke-width': 10 }, stage.front);
+      await tw(420, (k) => { ring.setAttribute('r', 20 + k * (110 + 30 * L)); ring.setAttribute('opacity', 1 - k); }); ring.remove();
+    },
+    async quake(L, c, hit) {
+      pose('stomp'); Sound.sfx.thump();
+      const n = 6, base = 478, xs = Array.from({ length: n }, (_, i) => lerp(400, T[0], i / (n - 1)));
+      const sp = xs.map((x, i) => ({ x, w: 22 + i * 3 + 4 * L, h: i === n - 1 ? 110 + 15 * L : 40 + i * 12 + 6 * L, e: el('path', { fill: c[0], stroke: c[1], 'stroke-width': 4, 'stroke-linejoin': 'round' }, stage.back) }));
+      let done = false;
+      await tw(900, (k) => {
+        fx.style.translate = `${rnd(-5, 5) * (1 - k)}px ${rnd(-4, 4) * (1 - k)}px`;
+        sp.forEach((s, i) => { const q = Math.min(1, Math.max(0, (k - i * 0.1) / 0.3)), h = s.h * ease(q); s.e.setAttribute('d', `M${s.x - s.w} ${base}L${s.x} ${base - h}L${s.x + s.w} ${base}Z`); });
+        if (k > 0.75 && !done) { done = true; Sound.sfx.thump(); hit(); }
+      });
+      fx.style.translate = '';
+      if (!done) hit();
+      await tw(300, (k) => sp.forEach((s) => s.e.setAttribute('opacity', 1 - k))); sp.forEach((s) => s.e.remove());
+    },
+    async dragon(L, c, hit) {
+      pose('throw'); Sound.sfx.roar();
+      const N = 10, R = 16 + 4 * L;
+      const segs = Array.from({ length: N }, (_, i) => el('circle', { r: R * (1 - i * 0.07), fill: i % 2 ? c[1] : c[0], opacity: 0.95 - i * 0.05 }, stage.front)).reverse();
+      const head = el('g', {}, stage.front);
+      el('circle', { r: R * 1.35, fill: c[0], stroke: c[1], 'stroke-width': 4 }, head);
+      el('path', { d: `M${-R * 0.5} ${-R * 1.1}l-6 -16M${R * 0.2} ${-R * 1.2}l4 -16`, stroke: c[1], 'stroke-width': 5, 'stroke-linecap': 'round' }, head);
+      el('circle', { cx: R * 0.45, cy: -R * 0.3, r: 5, fill: '#fff' }, head); el('circle', { cx: R * 0.55, cy: -R * 0.3, r: 2.5, fill: '#222' }, head);
+      const pos = (q) => [lerp(O[0], T[0], q), lerp(O[1], T[1], q) + Math.sin(q * Math.PI * 3) * 55 * Math.sin(q * Math.PI)];
+      let done = false;
+      await tw(950, (k) => {
+        const qh = Math.min(1, k * 1.2);
+        const ph = pos(qh); head.setAttribute('transform', `translate(${ph[0]} ${ph[1]})`);
+        segs.forEach((s, i) => { const q = Math.max(0, qh - (N - i) * 0.045), p = pos(q); s.setAttribute('cx', p[0]); s.setAttribute('cy', p[1]); s.setAttribute('opacity', q > 0 ? 0.9 : 0); });
+        if (qh >= 1 && !done) { done = true; hit(); }
+      });
+      if (!done) hit();
+      await tw(250, (k) => [head].concat(segs).forEach((x) => x.setAttribute('opacity', 1 - k)));
+      head.remove(); segs.forEach((s) => s.remove());
+    },
+    async bubble(L, c, hit) {
+      pose('push'); Sound.sfx.bubble();
+      const n = 5 + 2 * L;
+      const bs = Array.from({ length: n }, (_, i) => { const g = el('g', { opacity: 0 }, stage.front), r = rnd(10, 20); el('circle', { r, fill: c[0], 'fill-opacity': 0.35, stroke: c[0], 'stroke-width': 3 }, g); el('circle', { cx: -r * 0.35, cy: -r * 0.35, r: r * 0.25, fill: c[1] }, g); return { g, d: i / n * 0.4, wob: rnd(20, 50), ph: rnd(0, 6) }; });
+      await tw(900, (k) => bs.forEach((b) => { const q = Math.min(1, Math.max(0, (k - b.d) / 0.55)); b.g.setAttribute('opacity', q > 0 && q < 1 ? 1 : 0); b.g.setAttribute('transform', `translate(${lerp(O[0], T[0], q)} ${lerp(O[1], T[1], q) + Math.sin(q * 9 + b.ph) * b.wob})`); }));
+      bs.forEach((b) => b.g.remove());
+      const big = el('g', { transform: `translate(${T[0]} ${T[1]})` }, stage.front);
+      const bc = el('circle', { r: 1, fill: c[0], 'fill-opacity': 0.25, stroke: c[1], 'stroke-width': 6 }, big);
+      el('path', { d: 'M-50-56Q-74-30-70 0', fill: 'none', stroke: '#fff', 'stroke-width': 6, 'stroke-linecap': 'round', opacity: 0.7 }, big);
+      await tw(380, (k) => { bc.setAttribute('r', (95 + 10 * L) * ease(k)); big.setAttribute('opacity', k); });
+      await wait(250); big.remove(); hit();
+    },
+    async comet(L, c, hit) {
+      pose('up'); Sound.sfx.whoosh();
+      const from = [T[0] - 560, -140], len = 220 + 50 * L, R = 22 + 6 * L;
+      const tails = [[R * 2.2, c[0], 0.35], [R * 1.4, c[0], 0.7], [R * 0.6, c[1], 1]].map(([w, col, o]) => el('line', { stroke: col, 'stroke-width': w, 'stroke-linecap': 'round', opacity: o }, stage.front));
+      const head = el('circle', { r: R, fill: c[1], stroke: c[0], 'stroke-width': 6 }, stage.front);
+      const dx = T[0] - from[0], dy = T[1] - from[1], dl = Math.hypot(dx, dy);
+      await tw(650, (k) => {
+        const e = k * k, x = lerp(from[0], T[0], e), y = lerp(from[1], T[1], e), tl = len * Math.min(1, k * 2);
+        head.setAttribute('cx', x); head.setAttribute('cy', y);
+        tails.forEach((t) => { t.setAttribute('x1', x); t.setAttribute('y1', y); t.setAttribute('x2', x - dx / dl * tl); t.setAttribute('y2', y - dy / dl * tl); });
+      });
+      head.remove(); tails.forEach((t) => t.remove());
+      flash('#fff', 0.45); Sound.sfx.thump(); hit();
+      const ring = el('circle', { cx: T[0], cy: T[1], r: 20, fill: 'none', stroke: c[0], 'stroke-width': 12 }, stage.front);
+      await tw(450, (k) => { ring.setAttribute('r', 20 + k * (130 + 30 * L)); ring.setAttribute('opacity', 1 - k); }); ring.remove();
+    },
+    async aurora(L, c, hit) {
+      pose('up'); Sound.sfx.zap();
+      const cols = [c[0], c[1], '#9fd0ff', c[0], c[1]], n = 3 + Math.min(2, L);
+      const bands = Array.from({ length: n }, (_, i) => ({ x: T[0] + (i - (n - 1) / 2) * 52, e: el('path', { fill: 'none', stroke: cols[i], 'stroke-width': 30 + 4 * L, 'stroke-linecap': 'round', opacity: 0.6 }, stage.front), ph: i * 1.3 }));
+      const path = (b, yEnd, t) => { const a = []; for (let y = -20; y <= yEnd; y += 20) a.push([b.x + Math.sin(y / 45 + b.ph + t) * 16, y]); if (a.length < 2) a.push([b.x, yEnd]); return dAttr(a); };
+      await tw(600, (k) => bands.forEach((b) => b.e.setAttribute('d', path(b, -20 + (T[1] + 100) * ease(k), k * 4))));
+      hit();
+      await tw(600, (k) => bands.forEach((b) => b.e.setAttribute('d', path(b, T[1] + 80, 4 + k * 5))));
+      await tw(300, (k) => bands.forEach((b) => b.e.setAttribute('opacity', 0.6 * (1 - k)))); bands.forEach((b) => b.e.remove());
     }
   };
-  async function playMove(m, lv) {
+  // onHit：打中之後做咩（預設 = 敵人輸咗飛走）；回傳 promise
+  async function playMove(m, lv, onHit) {
     let hitRes; const hitP = new Promise((r) => { hitRes = r; });
-    const run = FX[m.fx](lv, m.c, () => { burst(10 + lv * 4, [m.c[0], m.c[1], '#ffd84a']).then(hitRes); });
+    const hitFn = onHit || (() => burst(10 + lv * 4, [m.c[0], m.c[1], '#ffd84a']));
+    const run = FX[m.fx](lv, m.c, () => { Promise.resolve(hitFn()).then(hitRes); });
     await Promise.all([run, hitP]);
     pose('cheer');
   }
@@ -633,8 +906,9 @@ const BeamGame = (() => {
     movesEl.innerHTML = '';
     const mine = MOVES.filter((m) => S.moves[m.id] && (m.type === S.type || m.type === 'gold'));
     const btns = mine.map((m) => movesEl.appendChild(moveBtn(m)));
-    spawnTarget();
-    await say(['bm_done' + lights, { pause: 150 }, 'bm_fire']);
+    const foe = pickFoe();
+    spawnTarget(foe);
+    await say(['bm_done' + lights, { pause: 150 }].concat(foe.beh ? ['bm_e_' + foe.id, { pause: 150 }] : [], ['bm_fire']));
     armIdle(() => say(['bm_fire']), 9000);
     const b = await waitTap(btns, 20000);
     disarmIdle(); Sound.clear();
@@ -644,7 +918,28 @@ const BeamGame = (() => {
     const before = moveLv(m.id);
     say(['bm_' + m.id]);
     if (m.type === 'gold') setHeroType('gold');
-    await playMove(m, before);
+    if (foe.beh && m.type !== 'gold') {
+      // 第一招：敵人擋 / 分身 / 反擊（光之盾擋住，冇扣嘢）；再撳一招一定贏
+      await playMove(m, before, () => absorb(foe));
+      await say([foe.beh === 'counter' ? 'bm_again2' : 'bm_' + foe.beh]);
+      setHeroType(stage.type);
+      btns.forEach((x) => x.classList.remove('picked'));
+      movesEl.classList.remove('fired');
+      armIdle(() => say(['bm_again2']), 9000);
+      const b2 = await waitTap(btns, 20000);
+      disarmIdle(); Sound.clear();
+      btns.forEach((x) => x.classList.toggle('picked', x === b2));
+      movesEl.classList.add('fired');
+      const m2 = MOVES.find((x) => x.id === b2.dataset.id);
+      say(['bm_' + m2.id]);
+      if (m2.type === 'gold') setHeroType('gold');
+      await playMove(m2, moveLv(m2.id));
+      setHeroType(stage.type);
+      await say(['bm_flyaway']);
+    } else {
+      await playMove(m, before);
+      if (foe.beh) { setHeroType(stage.type); await say(['bm_goldwin']); }
+    }
     await flyStars(lights);
     if (bonus) { await say(['bm_daily']); await flyStars(bonus); }
     if (lights === 3) {
@@ -796,7 +1091,9 @@ const BeamGame = (() => {
   return {
     start, stop,
     _dbg: {
-      state: () => S, w: () => W, judge, median, CHARS, NUMS, TRACKS, choose,
+      state: () => S, w: () => W, judge, median, CHARS, NUMS, TRACKS, choose, FOES, MOVES,
+      /** 測試：開發射台，擺一隻敵人，射一招（absorb = 當第一招俾佢擋） */
+      async stageTest(foeId, moveId, first) { screen('fire'); buildStage(S.type); const f = FOES.find((x) => x.id === foeId); await spawnTarget(f); const m = MOVES.find((x) => x.id === moveId); if (m) await playMove(m, 2, first ? () => absorb(f) : undefined); return 'ok'; },
       /** 測試：照住而家要寫嗰筆畫一條（off = 偏移幾多格；rev = 調轉方向） */
       draw(off, rev) {
         if (!W || W.lock) return 'locked';
