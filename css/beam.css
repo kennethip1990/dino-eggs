@@ -57,6 +57,7 @@ body[data-screen="fire"] #bm-fire, body[data-screen="end"] #bm-end, body[data-sc
 .bm-title { font-weight: 900; font-size: clamp(28px, 7vh, 64px); letter-spacing: .1em; text-shadow: 0 0 18px #8fe3ff, 0 3px 0 #2a2f6e; }
 #bm-start-hero, #bm-end-hero { height: 44vh; }
 .bm-start-row { display: flex; align-items: center; gap: 5vw; }
+body.bm-launch .bm-go, body.bm-launch #bm-again { opacity: .45; transform: scale(.92); }
 .bm-go, #bm-again {
   width: 22vh; height: 22vh; border-radius: 50%; border: 6px solid #fff; font-size: 11vh; line-height: 1; color: #fff; padding-left: 1.5vh;
   background: radial-gradient(circle at 35% 30%, #ffe27a, #ff8a1a 75%); box-shadow: 0 8px 0 #b85a10, 0 0 40px rgba(255, 216, 74, .7);
@@ -166,18 +167,20 @@ body[data-screen="fire"] #bm-fire, body[data-screen="end"] #bm-end, body[data-sc
 #bm-card-name { font-weight: 900; font-size: 7vh; text-shadow: 0 3px 0 rgba(0, 0, 0, .4); }
 
 /* 招式簿 */
-#bm-book { align-items: center; justify-content: center; }
-#bm-book-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2vh 1.6vw; width: 86vw; }
+/* 22 招：一行一個 Type（7 招），細 mon 就 scroll */
+#bm-book { align-items: flex-start; justify-content: center; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; padding: 3vh 0 15vh; box-sizing: border-box; }
+#bm-book-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1.6vh 1.2vw; width: 90vw; margin: auto 0; }
+#bm-book .bm-bcard { touch-action: pan-y; }
 .bm-bcard {
   aspect-ratio: 1.15; border-radius: 2.6vh; border: 4px solid #fff; background: radial-gradient(circle at 35% 25%, #3a4390, #1c2350); color: #fff;
   box-shadow: 0 5px 0 var(--tc, #555); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .4vh; padding: .6vh;
 }
-.bm-bart svg { width: 9vh; height: auto; display: block; }
-.bm-bname { font-weight: 800; font-size: 2.6vh; }
+.bm-bart svg { width: min(7vh, 6vw); height: auto; display: block; }
+.bm-bname { font-weight: 800; font-size: min(2.3vh, 1.75vw); white-space: nowrap; }
 .bm-bcard.no { border-color: rgba(255, 255, 255, .35); box-shadow: none; }
 .bm-bcard.no .bm-bart svg { filter: brightness(0) invert(.3); }
 .bm-bcard.no .bm-bname { color: rgba(255, 255, 255, .5); }
-#bm-book-back { position: absolute; left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); }
+#bm-book-back { position: fixed; z-index: 5; left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); }
 
 /* 字幕 / 掣 */
 #bm-cap { position: absolute; left: 50%; bottom: .6vh; transform: translateX(-50%); max-width: 80vw; font-size: 2.2vh; color: rgba(255, 255, 255, .75); text-align: center; pointer-events: none; z-index: 4; white-space: nowrap; }
@@ -207,6 +210,6 @@ body[data-screen="fire"] #bm-cap, body[data-screen="start"] #bm-cap { display: n
   #bm-side-r { display: none; }
   #bm-types { flex-direction: column; } .bm-type { width: 80vw; height: 26vh; flex-direction: row; } .bm-type .bm-hero { height: 22vh; }
   .bm-type-moves span { width: 9vw; height: 9vw; } .bm-type-moves { max-width: 44vw; }
-  #bm-book-grid { grid-template-columns: repeat(3, 1fr); }
+  #bm-book-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .bm-bname { font-size: 3.6vw; } .bm-bart svg { width: 12vw; }
   .bm-move { width: 20vw; height: 20vw; }
 }

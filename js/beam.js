@@ -966,7 +966,7 @@ const BeamGame = (() => {
     return pool.map((c) => { const r = S.chars[c.ch] || { n: 0, lv: 1 }; return { c, w: r.n + r.lv * 1.5 + list.indexOf(c) * 0.4 + Math.random() * 1.2 }; })
       .sort((a, b) => a.w - b.w).slice(0, n).map((x) => x.c).sort((a, b) => list.indexOf(a) - list.indexOf(b));
   }
-  let token = 0;
+  let token = 0, launching = 0;
   async function pickType() {
     screen('pick');
     const box = $('#bm-types');
@@ -988,6 +988,8 @@ const BeamGame = (() => {
   }
   async function start(track) {
     const tk = ++token;
+    launching = tk; body.classList.add('bm-launch');
+    Sound.clear();
     epoch++;
     if (TRACKS[track]) { S.track = track; save(); }
     Object.keys(told).forEach((k) => delete told[k]);
@@ -995,6 +997,7 @@ const BeamGame = (() => {
     if (tk !== token) return;
     await pickType();
     if (tk !== token) return;
+    launching = 0; body.classList.remove('bm-launch');
     const list = choose(S.sessions === 0 ? 3 : 4);
     const results = [];
     const daily = S.lastDay !== today();
@@ -1014,7 +1017,7 @@ const BeamGame = (() => {
     Sound.sfx.dance();
     await say(['bm_end', { pause: 300 }, 'bm_bye']);
   }
-  function stop() { token++; epoch++; disarmIdle(); Sound.clear(); W = null; cardEl.hidden = true; }
+  function stop() { launching = 0; body.classList.remove('bm-launch'); token++; epoch++; disarmIdle(); Sound.clear(); W = null; cardEl.hidden = true; }
 
   // ---------- 招式簿 ----------
   let bookFrom = 'start';
@@ -1028,7 +1031,8 @@ const BeamGame = (() => {
       b.className = 'bm-bcard' + (have ? '' : ' no');
       b.style.setProperty('--tc', TYPES[m.type].a);
       b.innerHTML = `<div class="bm-bart">${moveIcon(m)}</div><div class="bm-bname">${have ? m.name : '？？？'}</div>${have ? lvStars(moveLv(m.id)) : ''}`;
-      b.addEventListener('pointerdown', () => { Sound.clear(); if (have) preview(m); else { Sound.sfx.soft(); say(['bm_locked']); } });
+      // click（唔用 pointerdown）：手指 scroll 招式簿嗰陣唔會誤撳
+      b.addEventListener('click', () => { Sound.clear(); if (have) preview(m); else { Sound.sfx.soft(); say(['bm_locked']); } });
       g.appendChild(b);
     });
     say(['bm_book']);
@@ -1070,7 +1074,8 @@ const BeamGame = (() => {
   })();
 
   // ---------- 掣 ----------
-  function begin(track) { Sound.unlock(); Sound.loadRecordings && Sound.loadRecordings(); start(track); }
+  // 撳咗一次之後、未入揀 Type 之前，再撳都唔理（之前會重複排對白，入唔到 game）
+  function begin(track) { if (launching && launching === token) return; Sound.unlock(); Sound.loadRecordings && Sound.loadRecordings(); start(track); }
   $('#bm-start-hero').innerHTML = heroSvg(S.type, 'cheer');
   $('#bm-go-num').addEventListener('pointerdown', () => begin('num'));
   $('#bm-go-zi').addEventListener('pointerdown', () => begin('zi'));
