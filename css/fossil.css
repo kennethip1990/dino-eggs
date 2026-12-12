@@ -100,7 +100,10 @@ body.fossil-page.night::before { opacity: 1; }
 .fs-title { font-size: 9vmin; font-weight: 800; color: #fff; text-shadow: 0 .6vmin 0 #b5533c, 0 1vmin 3vmin rgba(0, 0, 0, .35); }
 .fs-pick { display: flex; gap: 7vmin; }
 #fs-go2 { animation-delay: -.9s; background: #f08a3c; box-shadow: 0 1.6vmin 0 #b55a1c, 0 2.5vmin 5vmin rgba(0, 0, 0, .3); }
-#fs-go, #fs-go2, #fs-again {
+#fs-go3 { animation-delay: -1.8s; background: #f2c14e; box-shadow: 0 1.6vmin 0 #b5851c, 0 2.5vmin 5vmin rgba(0, 0, 0, .3); }
+.fs-pick.three { gap: 4vmin; }
+.fs-pick.three #fs-go, .fs-pick.three #fs-go2, .fs-pick.three #fs-go3 { width: 26vmin; height: 26vmin; font-size: 12vmin; }
+#fs-go, #fs-go2, #fs-go3, #fs-again {
   width: 30vmin; height: 30vmin; border-radius: 50%; border: 1.4vmin solid #fff; background: #6cc04a; color: #fff;
   font-size: 15vmin; line-height: 1; box-shadow: 0 1.6vmin 0 #3f8a28, 0 2.5vmin 5vmin rgba(0, 0, 0, .3); padding: 0;
   animation: fsbob 1.8s ease-in-out infinite;

@@ -589,6 +589,23 @@
   clips.fs_k_feed = { lang: 'yue', text: '撳塊肉餵佢啦！撳佢個頭，佢會嗌㗎！' };
   clips.fs_k_end = { lang: 'yue', text: '亞洲暴龍係喺中國江西發現㗎！' };
   clips.fs_k_bye = { lang: 'yue', text: '下次去展覽，記得搵返暴龍個頭骨呀！拜拜！' };
+  // 赤洲化石獵人 第三關：竊蛋龍孵蛋
+  clips.fs_egg_hi = { lang: 'yue', text: '今次我哋去睇一隻竊蛋龍！' };
+  clips.fs_egg_name = { lang: 'yue', text: '佢個名意思係偷蛋賊，但係佢唔係賊嚟㗎！佢係坐喺巢度，幫自己啲蛋保暖嘅好爸爸媽媽。' };
+  clips.fs_egg_nest = { lang: 'yue', text: '你睇，個巢係圓形嘅，三隻長長哋嘅蛋排埋一齊。' };
+  clips.fs_egg_warm = { lang: 'yue', text: '撳太陽，幫啲蛋保暖啦！輕輕撳就得。' };
+  clips.fs_egg_warm_one = { lang: 'yue', text: '呢隻蛋暖笠笠喇！' };
+  clips.fs_egg_warm_done = { lang: 'yue', text: '三隻蛋都暖笠笠喇！' };
+  clips.fs_egg_turn = { lang: 'yue', text: '而家輕輕轉一轉每隻蛋，等佢哋暖得均勻啲。' };
+  clips.fs_egg_turn_done = { lang: 'yue', text: '三隻蛋都轉好喇！' };
+  clips.fs_egg_listen = { lang: 'yue', text: '噓！邊隻蛋入面有嘢郁緊？撳嗰隻篤篤聲嘅蛋！' };
+  clips.fs_egg_wrong = { lang: 'yue', text: '唔係呢隻喎。邊隻蛋有篤篤聲？' };
+  clips.fs_egg_crack = { lang: 'yue', text: '蛋殼裂開喇！再撳一下，幫 BB 出嚟！' };
+  clips.fs_egg_hatch = { lang: 'yue', text: '嘩！BB 出世喇！' };
+  clips.fs_egg_all = { lang: 'yue', text: '三隻 BB 都出世喇！' };
+  clips.fs_egg_play = { lang: 'yue', text: '撳 BB，佢會跳一跳㗎！' };
+  clips.fs_egg_end = { lang: 'yue', text: '竊蛋龍唔係偷蛋賊，佢係錫 BB 嘅好爸爸媽媽！' };
+  clips.fs_egg_bye = { lang: 'yue', text: '下次去展覽，記得話畀人聽，竊蛋龍唔係賊呀！拜拜！' };
 
   // ---- 光之巨人 Luca · 光線訓練營（beam.html；寫字：田字格 + 筆劃）----
   clips.bm_hi      = { lang: 'yue', text: '光之巨人 Luca，光線訓練開始！' };
