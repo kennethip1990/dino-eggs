@@ -115,6 +115,14 @@ body.fossil-page.night::before { opacity: 1; }
 }
 #fs-end { inset: auto 0 12vmin 0; gap: 2vmin; pointer-events: none; }
 #fs-end > * { pointer-events: auto; }
+#fs-end.corner {
+  inset: auto max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) auto;
+  align-items: flex-end; gap: 1.2vmin;
+}
+#fs-end.corner #fs-end-stars { display: none; }
+#fs-end.corner .fs-end-row { gap: 2.2vmin; }
+#fs-end.corner #fs-again { width: 12vmin; height: 12vmin; font-size: 6vmin; border-width: .7vmin; box-shadow: 0 .8vmin 0 #3f8a28, 0 1.4vmin 3vmin rgba(0, 0, 0, .25); }
+#fs-end.corner .fs-back { width: 10vmin; height: 10vmin; font-size: 5vmin; border-width: .6vmin; }
 #fs-end-stars { font-size: 11vmin; text-shadow: 0 .6vmin 2vmin rgba(0, 0, 0, .25); }
 .fs-end-row { display: flex; gap: 6vmin; align-items: center; }
 #fs-fail { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 5vmin; gap: 3vmin; background: #fff; }

@@ -94,7 +94,7 @@ const VIEW = {
   skel:  () => ({ look: V3(-0.6, 3.9, 0), dir: V3(0, 0.1, 1), h: 18, v: 11 }),
   hip:   () => ({ look: V3(-1.5, 3.0, 0), dir: V3(0, 0.04, 1), h: 7.8, v: 7.8 }),
   alive: () => ({ look: V3(0.5, 3.6, 2), dir: V3(0.4, 0.3, 0.9), h: 22, v: 13 }),
-  walk:  () => ({ look: V3(0, 2, 0), dir: V3(0, 0.62, 0.78), h: 48, v: 30 })
+  walk:  () => ({ look: V3(0, 0, 1), dir: V3(0, 0.68, 0.74), h: 74, v: 46 })
 };
 function camTo(v, ms) {
   cam.view = v;
@@ -309,17 +309,21 @@ function makeDino() {
   for (const id of ORDER) { const b = makeBone(id); b.position.copy(BONES[id].pos); skel.add(b); targets[id] = b; }
   skel.visible = false;
 
-  const st = { walk: 0, moving: false, lift: 0, grow: 1, lie: 0 };
+  const st = { walk: 0, moving: false, lift: 0, grow: 1, lie: 0, swim: false, eat: 0, shake: 0 };
   function update(dt, time) {
-    if (st.moving) st.walk += dt * 5;
-    const sw = Math.sin(time * 0.9) * 0.7, ts = Math.sin(time * 1.3 + 1) * 1.6;
+    if (st.moving) st.walk += dt * (st.swim ? 7.5 : 5);
+    else if (st.swim) st.walk += dt * 2.2;
+    const sw = Math.sin(time * 0.9) * 0.7 + (st.shake ? Math.sin(time * 26) * 1.4 * st.shake : 0);
+    const ts = Math.sin(time * 1.3 + 1) * 1.6;
+    const eatLift = st.eat ? 0.35 + Math.sin(time * 18) * 0.22 : 0;
     for (const m of tail) m.position.copy(tailPt(m.userData.t, ts));
-    for (const m of neck) m.position.copy(neckPt(m.userData.t, sw, st.lift));
-    head.position.copy(neckPt(1, sw, st.lift)).add(V3(0.45, 0.1, 0));
-    head.rotation.z = st.lift * 0.25;
-    const a = st.moving ? Math.sin(st.walk) * 0.38 : 0;
+    for (const m of neck) m.position.copy(neckPt(m.userData.t, sw, st.lift + eatLift));
+    head.position.copy(neckPt(1, sw, st.lift + eatLift)).add(V3(0.45, 0.1, 0));
+    head.rotation.z = (st.lift + eatLift) * 0.25;
+    const amp = st.swim ? 0.52 : (st.moving ? 0.38 : 0);
+    const a = amp ? Math.sin(st.walk) * amp : 0;
     legs[0].rotation.z = a; legs[1].rotation.z = -a; legs[2].rotation.z = -a; legs[3].rotation.z = a;
-    flesh.position.y = st.moving ? Math.abs(Math.sin(st.walk)) * 0.12 : 0;
+    flesh.position.y = st.swim ? Math.sin(time * 2.6) * 0.22 : (st.moving ? Math.abs(Math.sin(st.walk)) * 0.12 : 0);
     // 生肉：由尾到頭逐舊「卜」出嚟
     for (const m of parts) {
       const k = clamp((st.grow * 1.35 - (m.userData.order + 8.5) / 15.5 * 0.35) / 1, 0, 1);
@@ -328,7 +332,7 @@ function makeDino() {
     }
     tilt.rotation.x = st.lie * 1.38;
     tilt.position.y = st.lie * 0.9;
-    shadow.visible = st.lie < 0.5 && (flesh.visible || skel.visible);
+    shadow.visible = !st.swim && st.lie < 0.5 && (flesh.visible || skel.visible);
   }
   return { g, flesh, skel, rest, targets, st, update };
 }
@@ -374,6 +378,89 @@ const bus = new THREE.Group();
   scene.add(bus);
 }
 
+// ---------- 海面道具（自由活動：小帆船 + 彩色浮波） + 水花 / 樹葉粒子 ----------
+const boat = new THREE.Group();
+{
+  const hull = new THREE.Mesh(BOX, lam(0xe85d4a)); hull.scale.set(3.8, 0.85, 1.9); hull.position.y = 0.25;
+  const deck = new THREE.Mesh(BOX, lam(0xfff5e0)); deck.scale.set(3.3, 0.25, 1.5); deck.position.y = 0.72;
+  const mast = new THREE.Mesh(CYL, lam(0x8a5a3a)); mast.scale.set(0.11, 3.6, 0.11); mast.position.set(0.1, 2.4, 0);
+  const sail = new THREE.Mesh(new THREE.ConeGeometry(1.4, 2.7, 3), lam(0xffffff));
+  sail.position.set(0.65, 2.55, 0); sail.scale.set(0.95, 1, 0.22);
+  const flag = new THREE.Mesh(BOX, lam(0xffc93c)); flag.scale.set(0.85, 0.42, 0.1); flag.position.set(-0.35, 4.0, 0);
+  boat.add(hull, deck, mast, sail, flag);
+  boat.position.set(-29, -4.9, 10); boat.scale.setScalar(0.001); boat.visible = false;
+  scene.add(boat);
+}
+const ball = new THREE.Group();
+{
+  const core = new THREE.Mesh(UNIT_SPHERE, lam(0xffd23f)); core.scale.setScalar(1.9);
+  const stripe1 = new THREE.Mesh(new THREE.TorusGeometry(1.88, 0.24, 6, 20), lam(0xff595e));
+  const stripe2 = new THREE.Mesh(new THREE.TorusGeometry(1.88, 0.24, 6, 20).rotateY(Math.PI / 2), lam(0x3a86ff));
+  const stripe3 = new THREE.Mesh(new THREE.TorusGeometry(1.88, 0.24, 6, 20).rotateX(Math.PI / 2), lam(0xffffff));
+  ball.add(core, stripe1, stripe2, stripe3);
+  ball.position.set(28, -4.9, 9); ball.scale.setScalar(0.001); ball.visible = false;
+  scene.add(ball);
+}
+const seaProps = [
+  { id: 'boat', obj: boat, r: 2.9, vx: 0, vz: 0, cd: 0, phase: 0, roll: false },
+  { id: 'ball', obj: ball, r: 2.2, vx: 0, vz: 0, cd: 0, phase: 2.1, roll: true }
+];
+
+// 水花圈 + 粒子池（水點 / 樹葉）
+const ringGeo = new THREE.RingGeometry(0.85, 1.25, 22).rotateX(-Math.PI / 2);
+const fxRings = [];
+function spawnRipple(x, z, maxScale) {
+  const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75, depthWrite: false });
+  const m = new THREE.Mesh(ringGeo, mat);
+  m.position.set(x, -4.78, z);
+  m.scale.setScalar(0.6);
+  scene.add(m);
+  fxRings.push({ m, mat, t: 0, dur: 0.9, max: maxScale || 5.2 });
+}
+const fxDrops = [];
+const dropMatWater = new THREE.MeshBasicMaterial({ color: 0xdff6ff });
+const dropMatLeaf = lam(0x4cb950);
+function spawnSplash(x, y, z, count, big) {
+  for (let i = 0; i < (count || 8); i++) {
+    const m = new THREE.Mesh(UNIT_SPHERE, dropMatWater);
+    const s = (big ? 0.34 : 0.24) * (0.7 + Math.random() * 0.6);
+    m.scale.setScalar(s);
+    m.position.set(x + (Math.random() - 0.5) * 1.8, y, z + (Math.random() - 0.5) * 1.8);
+    scene.add(m);
+    const ang = Math.random() * Math.PI * 2, spd = (big ? 4.8 : 2.8) + Math.random() * 3.2;
+    fxDrops.push({ m, vx: Math.cos(ang) * spd, vy: (big ? 8.5 : 5.2) + Math.random() * 3.5, vz: Math.sin(ang) * spd, grav: 18, t: 0, dur: 0.85, leaf: false });
+  }
+}
+function spawnLeaves(x, y, z, count) {
+  for (let i = 0; i < (count || 6); i++) {
+    const m = new THREE.Mesh(BOX, dropMatLeaf);
+    m.scale.set(0.45, 0.08, 0.28);
+    m.position.set(x + (Math.random() - 0.5) * 2.2, y + (Math.random() - 0.5) * 1.0, z + (Math.random() - 0.5) * 2.2);
+    scene.add(m);
+    fxDrops.push({ m, vx: (Math.random() - 0.5) * 2.2, vy: 1.4 + Math.random() * 1.4, vz: (Math.random() - 0.5) * 2.2, grav: 2.8, t: 0, dur: 1.5, leaf: true, phase: Math.random() * 6 });
+  }
+}
+function stepFx(dt, time) {
+  for (let i = fxRings.length - 1; i >= 0; i--) {
+    const r = fxRings[i]; r.t += dt;
+    const k = r.t / r.dur;
+    if (k >= 1) { scene.remove(r.m); r.mat.dispose(); fxRings.splice(i, 1); continue; }
+    r.m.scale.setScalar(0.6 + (r.max - 0.6) * k);
+    r.mat.opacity = 0.72 * (1 - k);
+  }
+  for (let i = fxDrops.length - 1; i >= 0; i--) {
+    const p = fxDrops[i]; p.t += dt;
+    const k = p.t / p.dur;
+    if (k >= 1) { scene.remove(p.m); fxDrops.splice(i, 1); continue; }
+    p.vy -= p.grav * dt;
+    p.m.position.x += (p.vx + (p.leaf ? Math.sin(time * 6 + p.phase) * 1.2 : 0)) * dt;
+    p.m.position.y += p.vy * dt;
+    p.m.position.z += p.vz * dt;
+    if (p.leaf) { p.m.rotation.x += dt * 3; p.m.rotation.z += dt * 4; }
+    else if (p.m.position.y < -4.9) { p.m.position.y = -4.9; p.vy = 0; }
+  }
+}
+
 // ---------- HTML 掣：跟 3D 位置 ----------
 const marks = [];
 const tmp = new THREE.Vector3();
@@ -417,8 +504,18 @@ function groundPoint(e) {
   ray.setFromCamera(new THREE.Vector2((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1), camera);
   const o = ray.ray.origin, d = ray.ray.direction;
   if (d.y >= -0.01) return null;
-  const t = -o.y / d.y;
-  return V3(o.x + d.x * t, 0, o.z + d.z * t);
+  const t0 = -o.y / d.y;
+  const p0 = V3(o.x + d.x * t0, 0, o.z + d.z * t0);
+  if (Math.hypot(p0.x, p0.z) <= 22.5) return p0;
+  const tSea = (-4.9 - o.y) / d.y;
+  return V3(o.x + d.x * tSea, -4.9, o.z + d.z * tSea);
+}
+const islandEdge = (x, z) => 22 * rim(Math.atan2(z, x));
+function dinoGroundY(x, z) {
+  const r = Math.hypot(x, z), edge = islandEdge(x, z);
+  if (r <= edge - 1.2) return 0;
+  if (r >= edge + 3.2) return -7.5;
+  return -7.5 * ease((r - (edge - 1.2)) / 4.4);
 }
 
 // ---------- 故事：化石點嚟 ----------
@@ -430,7 +527,7 @@ function setDigReady() {
   river.visible = false; flood.visible = false;
   document.body.classList.remove('night');
   dino.g.visible = false; dino.g.position.set(0, 0, 0); dino.g.rotation.y = 0;
-  Object.assign(dino.st, { lie: 0, moving: false, grow: 1, lift: 0 });
+  Object.assign(dino.st, { lie: 0, moving: false, grow: 1, lift: 0, swim: false, eat: 0, shake: 0 });
   for (const t of trees) t.scale.setScalar(t.userData.s);
   setRocks(1);
   for (const id of ORDER) { const d = digs[id]; d.bone.visible = false; d.bone.position.set(0, 0.25, 0); d.bone.rotation.set(-Math.PI / 2 + 0.2, 0, 0); d.bone.scale.setScalar(1.5); }
@@ -612,7 +709,106 @@ async function buildPhase() {
   await p;
 }
 
-// ---------- 活返 + 行 ----------
+// ---------- 活返 + 自由活動（游水 / 撞巴士 / 食樹葉 / 踏腳噴水 / 海面道具） ----------
+let camShake = 0;
+const busSt = { knocked: false, busy: false };
+async function knockBus(fromPos) {
+  if (busSt.knocked || busSt.busy) return;
+  busSt.knocked = true; busSt.busy = true;
+  Sound.sfx.thump(); Sound.sfx.boing();
+  const dir = bus.position.clone().sub(fromPos); dir.y = 0;
+  if (dir.lengthSq() < 0.05) dir.set(1, 0, 0.5);
+  dir.normalize();
+  const p0 = bus.position.clone();
+  const p1 = p0.clone().addScaledVector(dir, 3.2);
+  const r1 = Math.hypot(p1.x, p1.z);
+  if (r1 > 17.5) p1.multiplyScalar(17.5 / r1);
+  const tipSign = dir.z >= 0 ? 1 : -1;
+  const yaw0 = bus.rotation.y, yaw1 = yaw0 + (Math.random() > 0.5 ? 0.4 : -0.4);
+  await tween(550, (k) => {
+    bus.position.lerpVectors(p0, p1, k);
+    bus.position.y = Math.sin(k * Math.PI) * 1.9 + 0.72 * k;
+    bus.rotation.x = tipSign * (Math.PI / 2) * k;
+    bus.rotation.y = yaw0 + (yaw1 - yaw0) * k;
+  });
+  await wait(FAST ? 120 : 3400);
+  Sound.sfx.pop();
+  const ry = bus.rotation.y, rx = bus.rotation.x;
+  await tween(560, (k) => {
+    bus.position.y = 0.72 * (1 - k) + Math.sin(k * Math.PI) * 0.9;
+    bus.rotation.x = rx * (1 - k);
+    bus.rotation.y = ry;
+  }, outBack);
+  bus.position.y = 0; bus.rotation.x = 0;
+  busSt.knocked = false; busSt.busy = false;
+}
+async function hopBus() {
+  if (busSt.knocked || busSt.busy) return;
+  busSt.busy = true;
+  Sound.sfx.boing();
+  await tween(480, (k) => {
+    bus.position.y = Math.sin(k * Math.PI) * 2.1;
+    bus.rotation.z = Math.sin(k * Math.PI * 2) * 0.18;
+  });
+  bus.position.y = 0; bus.rotation.z = 0;
+  busSt.busy = false;
+}
+function wobbleTree(t, withLeaves) {
+  if (withLeaves) spawnLeaves(t.position.x, 3.1 * t.userData.s, t.position.z, 6);
+  tween(650, (k) => { t.rotation.z = Math.sin(k * Math.PI * 4) * 0.16 * (1 - k); }, (k) => k).then(() => { t.rotation.z = 0; });
+}
+let actionBusy = false;
+async function eatTree(t) {
+  if (actionBusy) return;
+  actionBusy = true;
+  dino.st.moving = false;
+  const dx = t.position.x - dino.g.position.x, dz = t.position.z - dino.g.position.z;
+  const want = Math.atan2(-dz, dx);
+  let diff = want - dino.g.rotation.y;
+  while (diff > Math.PI) diff -= Math.PI * 2;
+  while (diff < -Math.PI) diff += Math.PI * 2;
+  const y0 = dino.g.rotation.y;
+  await tween(260, (k) => { dino.g.rotation.y = y0 + diff * k; });
+  dino.st.eat = 1;
+  for (let i = 0; i < 3; i++) {
+    Sound.sfx.click();
+    wobbleTree(t, i < 2);
+    await wait(FAST ? 30 : 320);
+  }
+  dino.st.eat = 0;
+  Sound.sfx.hatch();
+  actionBusy = false;
+}
+async function stompRoar() {
+  if (actionBusy || roaring) return;
+  actionBusy = true;
+  const p = roar();
+  await wait(FAST ? 30 : 240);
+  Sound.sfx.thump();
+  camShake = 0.75;
+  hopBus();
+  for (const t of trees) {
+    if (Math.hypot(t.position.x - dino.g.position.x, t.position.z - dino.g.position.z) < 16) wobbleTree(t, true);
+  }
+  await p;
+  actionBusy = false;
+}
+async function waterSplash() {
+  if (actionBusy) return;
+  actionBusy = true;
+  Sound.sfx.whoosh(); Sound.sfx.bubble();
+  dino.st.shake = 1; dino.st.lift = 0.55;
+  spawnSplash(dino.g.position.x, -4.5, dino.g.position.z, 12, true);
+  spawnRipple(dino.g.position.x, dino.g.position.z, 7.5);
+  await wait(FAST ? 40 : 350);
+  Sound.sfx.bubble();
+  spawnSplash(dino.g.position.x, -4.5, dino.g.position.z, 8, false);
+  spawnRipple(dino.g.position.x, dino.g.position.z, 6.0);
+  await wait(FAST ? 40 : 350);
+  dino.st.shake = 0; dino.st.lift = 0;
+  actionBusy = false;
+}
+
 async function alivePhase() {
   Sound.sfx.zap();
   dino.st.grow = 0; dino.flesh.visible = true;
@@ -627,35 +823,164 @@ async function alivePhase() {
   Sound.sfx.boing();
   tween(600, (k) => bus.scale.setScalar(Math.max(0.001, k)), outBack);
   await sayMin(['fs_big', { pause: 400 }], 3000);
+  // 顯現海面小帆船同浮波
+  boat.visible = true; ball.visible = true;
+  tween(650, (k) => { const s = Math.max(0.001, k); boat.scale.setScalar(s); ball.scale.setScalar(s); }, outBack);
   await camTo(VIEW.walk(), 1500);
   say(['fs_walk']);
   const target = V3(0, 0, 0);
-  let going = false;
+  let going = false, eatGoal = null, rippleCd = 0, wasSwim = false;
   onTap = (e) => {
     const p2 = groundPoint(e);
     if (!p2) return;
-    if (p2.distanceTo(dino.g.position) < 4) { roar(); return; }
+    // 撳恐龍 → 岸上踏腳震 / 海面噴水花
+    const distDino = Math.hypot(p2.x - dino.g.position.x, p2.z - dino.g.position.z);
+    if (distDino < 4.5) {
+      going = false; eatGoal = null; dino.st.moving = false;
+      if (dino.st.swim) waterSplash(); else stompRoar();
+      return;
+    }
+    // 撳巴士 → 行埋去撞倒
+    if (Math.hypot(p2.x - bus.position.x, p2.z - bus.position.z) < 4.0) {
+      eatGoal = null;
+      if (Math.hypot(dino.g.position.x - bus.position.x, dino.g.position.z - bus.position.z) < 5.2) { knockBus(dino.g.position); return; }
+      target.set(bus.position.x, 0, bus.position.z); going = true; dino.st.moving = true;
+      Sound.sfx.pop(); return;
+    }
+    // 撳樹 → 行去食樹葉
+    let hitTree = null;
+    for (const t of trees) {
+      if (Math.hypot(p2.x - t.position.x, p2.z - t.position.z) < 3.4) { hitTree = t; break; }
+    }
+    if (hitTree) {
+      eatGoal = hitTree;
+      if (Math.hypot(dino.g.position.x - hitTree.position.x, dino.g.position.z - hitTree.position.z) < 6.0) {
+        going = false; eatTree(hitTree); eatGoal = null; return;
+      }
+      target.set(hitTree.position.x, 0, hitTree.position.z); going = true; dino.st.moving = true;
+      Sound.sfx.pop(); return;
+    }
+    // 撳海面小帆船 / 浮波 → 游埋去撞
+    for (const sp of seaProps) {
+      if (Math.hypot(p2.x - sp.obj.position.x, p2.z - sp.obj.position.z) < sp.r + 2.4) {
+        eatGoal = null;
+        target.set(sp.obj.position.x, -4.9, sp.obj.position.z); going = true; dino.st.moving = true;
+        Sound.sfx.pop(); return;
+      }
+    }
+    // 一般撳島 / 海面 → 行或者游過去
+    eatGoal = null;
     const r = Math.hypot(p2.x, p2.z);
-    if (r > 15.5) p2.multiplyScalar(15.5 / r);
+    if (r > 36) p2.multiplyScalar(36 / r);
     target.copy(p2); going = true; dino.st.moving = true;
     Sound.sfx.pop();
   };
-  walker = (dt) => {
-    if (!going) return;
-    const d = tmp.copy(target).sub(dino.g.position); d.y = 0;
-    const len = d.length();
-    if (len < 0.25) { going = false; dino.st.moving = false; return; }
-    const want = Math.atan2(-d.z, d.x);
-    let diff = want - dino.g.rotation.y;
-    while (diff > Math.PI) diff -= Math.PI * 2;
-    while (diff < -Math.PI) diff += Math.PI * 2;
-    dino.g.rotation.y += clamp(diff, -dt * 2.6, dt * 2.6);
-    if (Math.abs(diff) < 1.1) dino.g.position.add(d.normalize().multiplyScalar(Math.min(len, dt * 4.2)));
+  walker = (dt, time) => {
+    // 1. 恐龍移動 + 高度過渡（上岸 / 落海游水）
+    if (going && !actionBusy) {
+      const d = tmp.copy(target).sub(dino.g.position); d.y = 0;
+      const len = d.length();
+      const stopDist = eatGoal ? 5.2 : 0.35;
+      if (len < stopDist) {
+        going = false; dino.st.moving = false;
+        if (eatGoal) { const t = eatGoal; eatGoal = null; eatTree(t); }
+      } else {
+        const want = Math.atan2(-d.z, d.x);
+        let diff = want - dino.g.rotation.y;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        dino.g.rotation.y += clamp(diff, -dt * 3.0, dt * 3.0);
+        if (Math.abs(diff) < 1.15) {
+          const spd = dino.st.swim ? 5.4 : 4.8;
+          const step = d.normalize().multiplyScalar(Math.min(len, dt * spd));
+          dino.g.position.x += step.x; dino.g.position.z += step.z;
+        }
+      }
+    }
+    const wantY = dinoGroundY(dino.g.position.x, dino.g.position.z);
+    dino.g.position.y += (wantY - dino.g.position.y) * Math.min(1, dt * 7);
+    const nowSwim = dino.g.position.y < -3.8;
+    dino.st.swim = nowSwim;
+    if (nowSwim !== wasSwim) {
+      wasSwim = nowSwim;
+      Sound.sfx.bubble();
+      spawnSplash(dino.g.position.x, -4.6, dino.g.position.z, 10, false);
+      spawnRipple(dino.g.position.x, dino.g.position.z, 6.2);
+    }
+    if (nowSwim) {
+      rippleCd -= dt;
+      if (rippleCd <= 0) {
+        spawnRipple(dino.g.position.x, dino.g.position.z, dino.st.moving ? 5.6 : 4.4);
+        rippleCd = dino.st.moving ? 0.42 : 0.95;
+      }
+    }
+    // 2. 撞倒巴士
+    if (!busSt.knocked && !busSt.busy && !nowSwim) {
+      if (Math.hypot(dino.g.position.x - bus.position.x, dino.g.position.z - bus.position.z) < 4.4) {
+        knockBus(dino.g.position);
+      }
+    }
+    // 3. 海面小帆船 + 浮波物理 & 推撞
+    for (const sp of seaProps) {
+      if (sp.cd > 0) sp.cd -= dt;
+      const dx = sp.obj.position.x - dino.g.position.x, dz = sp.obj.position.z - dino.g.position.z;
+      const dist = Math.hypot(dx, dz);
+      const hitDist = sp.r + 3.4;
+      if (dist < hitDist && dist > 0.01) {
+        const nx = dx / dist, nz = dz / dist;
+        const push = sp.roll ? 13 : 9;
+        sp.vx = nx * push; sp.vz = nz * push;
+        sp.obj.position.x += nx * (hitDist - dist) * 0.5;
+        sp.obj.position.z += nz * (hitDist - dist) * 0.5;
+        if (sp.cd <= 0) {
+          sp.cd = 0.45;
+          if (sp.roll) Sound.sfx.boing(); else Sound.sfx.bubble();
+          spawnSplash(sp.obj.position.x, -4.6, sp.obj.position.z, 7, false);
+          spawnRipple(sp.obj.position.x, sp.obj.position.z, 5.0);
+        }
+      }
+      sp.obj.position.x += sp.vx * dt;
+      sp.obj.position.z += sp.vz * dt;
+      const drag = Math.pow(0.28, dt);
+      sp.vx *= drag; sp.vz *= drag;
+      // 保持喺海面環形範圍（唔上岸、唔飄走）
+      const pr = Math.hypot(sp.obj.position.x, sp.obj.position.z);
+      const minR = islandEdge(sp.obj.position.x, sp.obj.position.z) + 4.8;
+      const maxR = 37.5;
+      if (pr < minR && pr > 0.01) {
+        const nx = sp.obj.position.x / pr, nz = sp.obj.position.z / pr;
+        sp.obj.position.x = nx * minR; sp.obj.position.z = nz * minR;
+        const dot = sp.vx * nx + sp.vz * nz;
+        if (dot < 0) { sp.vx -= 1.6 * dot * nx; sp.vz -= 1.6 * dot * nz; }
+      } else if (pr > maxR) {
+        const nx = sp.obj.position.x / pr, nz = sp.obj.position.z / pr;
+        sp.obj.position.x = nx * maxR; sp.obj.position.z = nz * maxR;
+        const dot = sp.vx * nx + sp.vz * nz;
+        if (dot > 0) { sp.vx -= 1.6 * dot * nx; sp.vz -= 1.6 * dot * nz; }
+      }
+      sp.obj.position.y = -4.9 + Math.sin(time * 2.1 + sp.phase) * 0.22 + (sp.roll ? 1.0 : 0);
+      const spd = Math.hypot(sp.vx, sp.vz);
+      if (sp.roll) {
+        sp.obj.rotation.z -= sp.vx * dt * 0.5;
+        sp.obj.rotation.x += sp.vz * dt * 0.5;
+      } else {
+        sp.obj.rotation.z = Math.sin(time * 1.9 + sp.phase) * 0.08 + clamp(-sp.vx * 0.03, -0.32, 0.32);
+        if (spd > 0.6) {
+          const wantYRot = Math.atan2(-sp.vz, sp.vx);
+          let df = wantYRot - sp.obj.rotation.y;
+          while (df > Math.PI) df -= Math.PI * 2;
+          while (df < -Math.PI) df += Math.PI * 2;
+          sp.obj.rotation.y += clamp(df, -dt * 3, dt * 3);
+        }
+      }
+    }
   };
   await wait(FAST ? 600 : 26000);
   stats.done++; saveStats();
   await say(['fs_end', { pause: 300 }, 'fs_bye']);
   cap.textContent = '';
+  // 角落顯示「再玩 / 返主選單」，唔遮畫面，Luca 可以繼續自由玩
+  $('#fs-end').classList.add('corner');
   $('#fs-end').hidden = false;
 }
 let walker = null;
@@ -679,14 +1004,21 @@ async function run() {
   const seen = stats.plays > 0;
   stats.plays++; saveStats();
   $('#fs-skip').hidden = !seen;
-  const stage = new URLSearchParams(location.search).get('stage'); // 測試：?stage=build 直接去砌骨
-  if (stage !== 'build') {
+  const stage = new URLSearchParams(location.search).get('stage'); // 測試：?stage=build / ?stage=alive
+  if (stage !== 'build' && stage !== 'alive') {
     await say(['fs_hi', { pause: 250 }]);
     await story();
   }
   epoch++; // 故事入面未完嘅 tween 作廢
   $('#fs-skip').hidden = true;
   setDigReady();
+  if (stage === 'alive') {
+    for (const id of ORDER) { slots[id].classList.add('got', 'used'); for (const r of digs[id].rocks) r.visible = false; }
+    stars = 4; drawStars();
+    dino.g.visible = true; dino.g.position.set(0, 0, 0); dino.g.rotation.y = 0;
+    await alivePhase();
+    return;
+  }
   if (stage !== 'build') await digPhase();
   else for (const id of ORDER) { slots[id].classList.add('got'); for (const r of digs[id].rocks) r.visible = false; }
   await buildPhase();
@@ -714,12 +1046,18 @@ const clock = new THREE.Clock();
 function frame() {
   const dt = Math.min(0.05, clock.getDelta()), time = clock.elapsedTime;
   stepTweens(dt);
-  if (walker) walker(dt);
+  if (walker) walker(dt, time);
+  stepFx(dt, time);
   for (const u of updaters) u(dt, time);
   dino.update(dt, time);
   sea.position.y = -4.9 + Math.sin(time * 0.8) * 0.12;
   camera.position.copy(cam.pos);
   camera.position.x += Math.sin(time * 0.25) * 0.5;
+  if (camShake > 0.01) {
+    camera.position.x += (Math.random() - 0.5) * camShake * 1.4;
+    camera.position.y += (Math.random() - 0.5) * camShake * 1.4;
+    camShake *= Math.pow(0.015, dt);
+  }
   camera.lookAt(cam.look);
   camera.updateMatrixWorld();
   placeMarks();
@@ -734,7 +1072,7 @@ dino.g.visible = true; dino.flesh.visible = true;
 cam.view = VIEW.walk(); cam.pos.copy(viewPos(cam.view)); cam.look.copy(cam.view.look);
 frame();
 // 測試用
-window.__fossil = { dino, digs, cam, stats, tweens, THREE, scene, camera };
+window.__fossil = { dino, digs, cam, stats, tweens, THREE, scene, camera, bus, busSt, boat, ball, seaProps, trees, knockBus, eatTree, stompRoar, waterSplash };
 // 畀其他關卡（js/skull.js）共用
 export { THREE, $, wait, FAST, V3, clamp, outBack, say, sayMin, cap, armIdle, disarmIdle, scene, cam, viewPos, camTo, tween, lam, UNIT_SPHERE, BOX,
   world, sea, dino, bus, addMark, setMat, slotMat, updaters, setTap, begin, stats, saveStats, tray };

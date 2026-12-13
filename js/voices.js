@@ -561,7 +561,7 @@
   clips.fs_guess   = { lang: 'yue', text: '得四舊骨，科學家都估到成隻恐龍係咩樣！' };
   clips.fs_alive   = { lang: 'yue', text: '嘩！恐龍活返喇！' };
   clips.fs_big     = { lang: 'yue', text: '佢好大好大，大過一架巴士！' };
-  clips.fs_walk    = { lang: 'yue', text: '撳個島，叫佢行過去啦！' };
+  clips.fs_walk    = { lang: 'yue', text: '撳個島或者海面，帶恐龍去游水、食樹葉、撞巴士啦！' };
   clips.fs_end     = { lang: 'yue', text: '呢隻就係香港第一隻恐龍，喺赤洲發現㗎！' };
   clips.fs_bye     = { lang: 'yue', text: '下次去展覽，記得搵返呢四舊骨呀！拜拜！' };
   // 赤洲化石獵人 第二關：暴龍頭骨
