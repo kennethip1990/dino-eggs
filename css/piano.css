@@ -1,0 +1,285 @@
+/* 蘑菇音符王國（piano.html）+ 主選單入口掣（#go-piano） */
+
+/* ---- 主選單入口（index.html；喺 ✍️ 寫字掣隔籬）---- */
+#go-piano {
+  position: absolute; left: calc(max(12px, env(safe-area-inset-left)) + 216px); bottom: max(12px, env(safe-area-inset-bottom));
+  width: 92px; height: 92px; border-radius: 50%; z-index: 12;
+  display: flex; align-items: center; justify-content: center; text-decoration: none;
+  background: radial-gradient(circle at 35% 30%, #fff4b8, #ef4444 72%); border: 4px solid #fff;
+  box-shadow: 0 6px 0 #b91c1c, 0 10px 18px rgba(0, 0, 0, .25);
+  font-size: 44px; line-height: 1; animation: pnbob 2.4s ease-in-out infinite 1.2s;
+}
+#go-piano::after {
+  content: "鋼琴"; position: absolute; right: -10px; top: -6px; padding: 2px 8px; border-radius: 12px;
+  background: #f59e0b; color: #fff; font: 800 15px/1.3 system-ui, sans-serif; border: 2px solid #fff;
+}
+#go-piano:active { transform: translateY(4px); box-shadow: 0 2px 0 #b91c1c; }
+@keyframes pnbob { 50% { transform: translateY(-5px); } }
+
+/* ---- piano.html ---- */
+body.piano-page {
+  margin: 0; overflow: hidden; position: fixed; inset: 0; touch-action: none;
+  -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+  font-family: system-ui, "PingFang HK", "Noto Sans HK", "Microsoft JhengHei", sans-serif;
+  background: linear-gradient(#49b6ff, #9be0ff 65%, #4ade80 65%, #c26d2d 72%); color: #fff;
+}
+.piano-page button, .piano-page a { font-family: inherit; touch-action: none; cursor: pointer; }
+.piano-page [hidden] { display: none !important; }
+
+.pn-screen { position: absolute; inset: 0; display: none; }
+body[data-screen="start"] #pn-start,
+body[data-screen="play"] #pn-play,
+body[data-screen="end"] #pn-end,
+body[data-screen="book"] #pn-book { display: flex; }
+
+/* 共用圓掣 */
+.pn-round {
+  width: clamp(54px, 10vh, 76px); height: clamp(54px, 10vh, 76px); border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center; text-decoration: none;
+  background: #fff; color: #1e293b; border: 4px solid #fde047; font-size: clamp(24px, 4.5vh, 36px);
+  box-shadow: 0 5px 0 #ca8a04, 0 8px 16px rgba(0, 0, 0, .22);
+}
+.pn-round:active { transform: translateY(3px); box-shadow: 0 2px 0 #ca8a04; }
+
+/* ---- 開始畫面 ---- */
+#pn-start, #pn-end {
+  flex-direction: column; align-items: center; justify-content: center; gap: 1.8vh; padding: 16px; box-sizing: border-box;
+  background: linear-gradient(#49b6ff 0%, #a8e6ff 66%, #22c55e 66%, #22c55e 73%, #c26d2d 73%);
+}
+.pn-title {
+  font-weight: 900; font-size: clamp(28px, 6.2vh, 56px); letter-spacing: .06em; color: #fff;
+  text-shadow: 0 4px 0 #b91c1c, 0 0 18px rgba(255, 230, 100, .75);
+}
+#pn-start-hero { height: clamp(110px, 24vh, 210px); }
+#pn-start-hero svg, #pn-end-hero svg { height: 100%; width: auto; display: block; }
+
+/* 輸入模式切換（真琴收音 vs 螢幕琴鍵） */
+.pn-mode-bar {
+  display: flex; gap: 10px; background: rgba(15, 23, 42, .35); padding: 6px; border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, .55);
+}
+.pn-mode-btn {
+  border: none; border-radius: 999px; padding: 8px 18px; font-weight: 800; font-size: clamp(14px, 2.5vh, 20px);
+  background: transparent; color: #fff; transition: background .2s, transform .15s;
+}
+.pn-mode-btn.on { background: #fde047; color: #7c2d12; box-shadow: 0 3px 0 #ca8a04; }
+
+/* 三關入口 */
+.pn-lv-row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.pn-go {
+  min-width: clamp(110px, 20vw, 170px); padding: 12px 18px; border-radius: 22px; border: 4px solid #fff;
+  background: linear-gradient(#facc15, #f59e0b); color: #7c2d12; font-weight: 900;
+  font-size: clamp(18px, 3.4vh, 28px); box-shadow: 0 6px 0 #b45309, 0 10px 18px rgba(0, 0, 0, .22);
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+}
+.pn-go small { font-size: clamp(11px, 1.8vh, 14px); font-weight: 700; opacity: .9; }
+.pn-go:active { transform: translateY(4px); box-shadow: 0 2px 0 #b45309; }
+body.pn-launch .pn-go { opacity: .5; transform: scale(.94); }
+
+.pn-start-row { display: flex; align-items: center; gap: 18px; }
+
+/* ---- 遊戲畫面（上：橫向舞台，中：道具/提示，下：鋼琴鍵）---- */
+#pn-play { flex-direction: column; background: #1e293b; }
+
+#pn-topbar {
+  position: absolute; top: max(8px, env(safe-area-inset-top)); left: 12px; right: 12px; z-index: 20;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; pointer-events: none;
+}
+#pn-topbar > * { pointer-events: auto; }
+.pn-pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px;
+  background: rgba(15, 23, 42, .68); border: 2px solid rgba(255, 255, 255, .45); color: #fff;
+  font-weight: 800; font-size: clamp(13px, 2.2vh, 18px);
+}
+#pn-mic-pill { cursor: pointer; }
+#pn-mic-pill.listening { background: rgba(22, 163, 74, .88); border-color: #bbf7d0; }
+#pn-mic-pill.heard { background: #facc15; color: #7c2d12; border-color: #fff; }
+
+#pn-dots { display: flex; gap: 6px; }
+.pn-dot {
+  width: 18px; height: 18px; border-radius: 50%; background: rgba(255, 255, 255, .3);
+  border: 2px solid #fff; transition: transform .2s, background .2s;
+}
+.pn-dot.done { background: #fde047; transform: scale(1.1); }
+.pn-dot.now { background: #ef4444; box-shadow: 0 0 8px #fde047; }
+
+#pn-energy-bar {
+  display: flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+  background: rgba(15, 23, 42, .68); border: 2px solid #fde047; font-weight: 900;
+  font-size: clamp(13px, 2.2vh, 18px); color: #fde047;
+}
+
+/* 舞台區 */
+#pn-stage-wrap {
+  position: relative; flex: 1 1 56%; min-height: 0; overflow: hidden;
+}
+#pn-stage { width: 100%; height: 100%; display: block; }
+
+/* 題目任務提示條 */
+#pn-prompt {
+  position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 15;
+  display: flex; align-items: center; gap: 10px; padding: 8px 18px; border-radius: 20px;
+  background: rgba(15, 23, 42, .82); border: 3px solid #fde047; color: #fff;
+  font-weight: 900; font-size: clamp(16px, 3vh, 26px); white-space: nowrap;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .35);
+}
+#pn-replay-btn {
+  border: none; border-radius: 50%; width: 40px; height: 40px; font-size: 20px;
+  background: #fde047; color: #7c2d12; box-shadow: 0 3px 0 #ca8a04; flex: 0 0 auto;
+}
+#pn-replay-btn:active { transform: translateY(2px); }
+
+/* 道具揀招列（彈啱後出現，似 Ultraman #bm-moves） */
+#pn-moves {
+  position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 25;
+  display: flex; gap: 10px; max-width: 96vw; overflow-x: auto; padding: 6px 10px;
+  background: rgba(15, 23, 42, .85); border: 3px solid #fde047; border-radius: 24px;
+}
+.pn-move-btn {
+  flex: 0 0 auto; min-width: 82px; padding: 8px 10px; border-radius: 16px; border: 3px solid #fff;
+  background: linear-gradient(#fef08a, #f59e0b); color: #7c2d12; font-weight: 900;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  box-shadow: 0 4px 0 #b45309; font-size: 14px;
+}
+.pn-move-btn .ic { font-size: 30px; line-height: 1.1; }
+.pn-move-btn .lv { font-size: 11px; background: #fff; color: #b45309; padding: 1px 6px; border-radius: 8px; }
+.pn-move-btn.gold { background: linear-gradient(#fffbeb, #fbbf24); border-color: #fde047; }
+.pn-move-btn:active { transform: translateY(3px); }
+
+/* 互動反擊覆蓋層（抹墨 / 篤泡泡 / 打冰 / 鑽水管） */
+#pn-trick {
+  position: absolute; inset: 0; z-index: 22; pointer-events: auto; overflow: hidden;
+}
+#pn-trick-msg {
+  position: absolute; top: 58px; left: 50%; transform: translateX(-50%);
+  padding: 8px 18px; border-radius: 999px; background: #ef4444; color: #fff;
+  font-weight: 900; font-size: clamp(16px, 3vh, 24px); border: 3px solid #fff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .3); pointer-events: none; white-space: nowrap;
+}
+.pn-ink-blob, .pn-fog-blob {
+  position: absolute; border-radius: 50%; transform: translate(-50%, -50%);
+  transition: opacity .25s, transform .25s;
+}
+.pn-ink-blob { background: radial-gradient(circle at 35% 35%, #334155, #0f172a); box-shadow: 0 0 18px rgba(0,0,0,.5); }
+.pn-fog-blob { background: radial-gradient(circle, rgba(255,255,255,.94), rgba(226,232,240,.82)); }
+.pn-ink-blob.gone, .pn-fog-blob.gone { opacity: 0; transform: translate(-50%, -50%) scale(.2); pointer-events: none; }
+
+.pn-tap-target {
+  position: absolute; transform: translate(-50%, -50%); border: 4px solid #fff; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; font-size: 40px;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, .35); transition: transform .12s;
+}
+.pn-tap-target:active { transform: translate(-50%, -50%) scale(.82); }
+
+/* ---- 下半部：大粒鋼琴鍵 ---- */
+#pn-kbd-wrap {
+  flex: 0 0 clamp(150px, 36vh, 260px); background: #1e293b;
+  padding: 10px 12px max(12px, env(safe-area-inset-bottom)); box-sizing: border-box;
+  border-top: 5px solid #f59e0b; position: relative;
+}
+#pn-kbd {
+  position: relative; width: 100%; height: 100%; max-width: 920px; margin: 0 auto;
+  display: flex; gap: 5px;
+}
+.pn-wkey {
+  flex: 1 1 0; height: 100%; border-radius: 0 0 16px 16px; border: 3px solid #cbd5e1;
+  background: linear-gradient(#ffffff 60%, #f1f5f9); color: #1e293b; position: relative;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  padding-bottom: 10px; gap: 2px; box-shadow: 0 6px 0 #94a3b8;
+  transition: transform .08s, box-shadow .08s, background .15s;
+}
+.pn-wkey .pn-dot-c {
+  width: clamp(22px, 4.2vh, 36px); height: clamp(22px, 4.2vh, 36px); border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 900;
+  font-size: clamp(13px, 2.3vh, 19px); border: 2px solid #fff; box-shadow: 0 2px 4px rgba(0,0,0,.2);
+}
+.pn-wkey .pn-sol { font-weight: 900; font-size: clamp(13px, 2.2vh, 18px); color: #334155; }
+.pn-wkey.pressed { transform: translateY(5px); box-shadow: 0 1px 0 #94a3b8; background: #fef9c3; }
+.pn-wkey.target {
+  background: linear-gradient(#fef08a 40%, #fde047); border-color: #f59e0b;
+  box-shadow: 0 0 20px #fde047, 0 6px 0 #ca8a04; animation: pnkeypulse 1s ease-in-out infinite;
+}
+.pn-wkey.correct { background: linear-gradient(#bbf7d0, #4ade80); border-color: #16a34a; }
+@keyframes pnkeypulse { 50% { filter: brightness(1.08); } }
+
+.pn-bkey {
+  position: absolute; top: 0; width: 7.4%; height: 55%; z-index: 6;
+  border-radius: 0 0 10px 10px; border: 2px solid #0f172a;
+  background: linear-gradient(#334155, #0f172a); box-shadow: 0 5px 0 #020617;
+  transition: transform .08s, box-shadow .08s;
+}
+.pn-bkey.grp2 { border-bottom: 4px solid #fde047; }
+.pn-bkey.grp3 { border-bottom: 4px solid #38bdf8; }
+.pn-bkey.pressed { transform: translateY(4px); box-shadow: 0 1px 0 #020617; }
+.pn-bkey.hi { box-shadow: 0 0 16px #fde047, 0 5px 0 #ca8a04; border-color: #fde047; }
+
+/* ---- 完關畫面 ---- */
+#pn-end-hero { height: clamp(120px, 28vh, 220px); }
+#pn-end-summary {
+  background: rgba(15, 23, 42, .65); border: 3px solid #fde047; border-radius: 22px;
+  padding: 12px 22px; font-weight: 800; font-size: clamp(16px, 3vh, 24px); text-align: center;
+}
+
+/* ---- 道具簿 / 怪獸簿 ---- */
+#pn-book {
+  flex-direction: column; align-items: center; padding: 16px 16px 84px; box-sizing: border-box;
+  background: linear-gradient(#1e3a8a, #3b82f6); overflow-y: auto; touch-action: pan-y;
+}
+#pn-book-head { font-weight: 900; font-size: clamp(22px, 4.5vh, 36px); margin: 6px 0 12px; text-shadow: 0 3px 0 #1e1b4b; }
+#pn-book-grid {
+  width: 100%; max-width: 920px; display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 12px;
+}
+.pn-card {
+  background: rgba(255, 255, 255, .14); border: 3px solid rgba(255, 255, 255, .45); border-radius: 18px;
+  padding: 10px 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center;
+  color: #fff; font-weight: 800; font-size: 14px;
+}
+.pn-card.locked { opacity: .55; filter: grayscale(1); }
+.pn-card.friend { border-color: #fde047; background: rgba(250, 204, 21, .22); box-shadow: 0 0 14px rgba(250, 204, 21, .5); }
+.pn-card .big-ic { font-size: 40px; line-height: 1.1; }
+.pn-card .sub { font-size: 12px; opacity: .9; }
+#pn-book-back { position: fixed; bottom: max(14px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); z-index: 30; }
+
+/* ---- 彈出新解鎖卡 ---- */
+#pn-popup {
+  position: fixed; inset: 0; z-index: 50; background: rgba(15, 23, 42, .72);
+  display: flex; align-items: center; justify-content: center;
+}
+.pn-popup-in {
+  background: linear-gradient(#fef08a, #f59e0b); color: #7c2d12; border: 5px solid #fff; border-radius: 28px;
+  padding: 24px 36px; text-align: center; font-weight: 900; box-shadow: 0 14px 36px rgba(0, 0, 0, .45);
+  animation: pnpop .35s cubic-bezier(.2, 1.3, .4, 1);
+}
+.pn-popup-in .pop-ic { font-size: 72px; line-height: 1.1; }
+.pn-popup-in .pop-t { font-size: 26px; margin-top: 6px; }
+.pn-popup-in .pop-s { font-size: 16px; opacity: .85; margin-top: 4px; }
+@keyframes pnpop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+/* 家長掣（右上長按 3 秒；只喺開始畫面顯示，避免玩緊誤撳） */
+#pn-parent {
+  position: fixed; top: max(8px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right)); z-index: 40;
+  width: 44px; height: 44px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .5);
+  background: rgba(15, 23, 42, .45); color: #fff; font-size: 20px;
+}
+body:not([data-screen="start"]) #pn-parent { display: none; }
+#pn-stats {
+  position: fixed; inset: 0; z-index: 60; background: rgba(15, 23, 42, .8);
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+}
+.pn-stats-in {
+  background: #fff; color: #1e293b; border-radius: 20px; padding: 20px; max-width: 520px; width: 100%;
+  max-height: 85vh; overflow-y: auto; touch-action: pan-y;
+}
+.pn-stats-in h2 { margin: 0 0 10px; }
+.pn-stats-in table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 14px; }
+.pn-stats-in th, .pn-stats-in td { border-bottom: 1px solid #e2e8f0; padding: 6px; text-align: left; }
+.pn-stats-in .btn-row { display: flex; gap: 10px; margin-top: 14px; }
+.pn-stats-in button { padding: 8px 16px; border-radius: 10px; border: none; font-weight: 700; }
+.pn-stats-in .close { background: #3b82f6; color: #fff; }
+.pn-stats-in .danger { background: #ef4444; color: #fff; }
+
+/* 舞台 SVG 動畫 */
+.pn-hero-g { transition: transform .28s cubic-bezier(.25, 1.4, .5, 1); }
+.pn-foe-g { transition: transform .3s ease-out, opacity .3s; }
+.pn-qblock { transition: transform .18s; }
+.pn-qblock.bump { transform: translateY(-22px); }

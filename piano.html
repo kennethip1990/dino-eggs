@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>蘑菇音符王國 · Luca 鋼琴大冒險</title>
+  <meta name="theme-color" content="#49b6ff">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/piano.css">
+</head>
+<body class="piano-page" data-screen="start">
+
+  <!-- 開始畫面 -->
+  <div id="pn-start" class="pn-screen">
+    <div class="pn-title">🍄 蘑菇音符王國</div>
+    <div id="pn-start-hero"></div>
+
+    <div class="pn-mode-bar" role="group" aria-label="輸入模式">
+      <button id="pn-mode-mic" class="pn-mode-btn on">🎙 真琴收音 + 螢幕</button>
+      <button id="pn-mode-touch" class="pn-mode-btn">🎹 純螢幕琴鍵</button>
+    </div>
+
+    <div class="pn-lv-row">
+      <button class="pn-go" data-lv="lv1">🍄 1 認鍵<small>搵 Do · 高低音</small></button>
+      <button class="pn-go" data-lv="lv2">🔥 2 五音<small>Do Re Mi Fa Sol</small></button>
+      <button class="pn-go" data-lv="lv3">⭐ 3 旋律<small>小旋律大冒險</small></button>
+    </div>
+
+    <div class="pn-start-row">
+      <a class="pn-round" href="index.html" aria-label="返主選單">🏠</a>
+      <button id="pn-open-moves" class="pn-round" aria-label="道具簿">📖</button>
+      <button id="pn-open-foes" class="pn-round" aria-label="怪獸簿">👾</button>
+    </div>
+  </div>
+
+  <!-- 遊戲畫面 -->
+  <div id="pn-play" class="pn-screen">
+    <div id="pn-topbar">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button id="pn-back-start" class="pn-pill" aria-label="返開始畫面">🏠</button>
+        <div id="pn-dots"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button id="pn-mic-pill" class="pn-pill" aria-label="切換真琴收音">🎙 未開咪</button>
+        <div id="pn-energy-bar">🎵 <span id="pn-stars-num">0</span></div>
+      </div>
+    </div>
+
+    <div id="pn-stage-wrap">
+      <svg id="pn-stage" viewBox="0 0 1000 440" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+      <div id="pn-prompt" hidden>
+        <button id="pn-replay-btn" aria-label="聽多次">🔊</button>
+        <span id="pn-prompt-txt"></span>
+      </div>
+      <div id="pn-moves" hidden></div>
+      <div id="pn-trick" hidden>
+        <div id="pn-trick-msg"></div>
+      </div>
+    </div>
+
+    <div id="pn-kbd-wrap">
+      <div id="pn-kbd"></div>
+    </div>
+  </div>
+
+  <!-- 完關畫面 -->
+  <div id="pn-end" class="pn-screen">
+    <div class="pn-title">🚩 過關啦！</div>
+    <div id="pn-end-hero"></div>
+    <div id="pn-end-summary"></div>
+    <div class="pn-start-row">
+      <a class="pn-round" href="index.html" aria-label="返主選單">🏠</a>
+      <button id="pn-again" class="pn-round" aria-label="再玩">🔁</button>
+      <button id="pn-end-moves" class="pn-round" aria-label="道具簿">📖</button>
+      <button id="pn-end-foes" class="pn-round" aria-label="怪獸簿">👾</button>
+    </div>
+  </div>
+
+  <!-- 道具簿 / 怪獸簿 -->
+  <div id="pn-book" class="pn-screen">
+    <div id="pn-book-head"></div>
+    <div id="pn-book-grid"></div>
+    <button id="pn-book-back" class="pn-round" aria-label="返回">↩</button>
+  </div>
+
+  <!-- 新解鎖彈窗 -->
+  <div id="pn-popup" hidden>
+    <div class="pn-popup-in">
+      <div class="pop-ic" id="pn-pop-ic"></div>
+      <div class="pop-t" id="pn-pop-t"></div>
+      <div class="pop-s" id="pn-pop-s"></div>
+    </div>
+  </div>
+
+  <!-- 家長記錄（長按 3 秒） -->
+  <button id="pn-parent" aria-label="家長記錄（長按三秒）">⚙</button>
+  <div id="pn-stats" hidden><div class="pn-stats-in" id="pn-stats-in"></div></div>
+
+  <script src="js/version.js"></script>
+  <script src="js/piano-data.js"></script>
+  <script src="js/piano.js"></script>
+</body>
+</html>
