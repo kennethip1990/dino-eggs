@@ -426,36 +426,36 @@
 
   function setScreen(name) { document.body.dataset.screen = name; }
 
-  // 產生每關鋼琴任務（針對初學 1 個月 → 漸進）
+  // 產生每關鋼琴任務（針對初學 1 個月 → 漸進；語音用 C/D/E 音名 + 鋼琴示範音，避免粵語 TTS 將 Do/Re 讀成英文）
   function makeTask(lv, idx) {
     if (lv === 'lv1') {
       const pool = [
-        { type: 'findC', seq: ['C4'], label: '搵 2 粒黑鍵隔籬嘅 Do (C)！', say: '搵兩粒黑鍵隔籬嘅 Do，彈一下！', hint: true, hiBlack2: true },
-        { type: 'low',   seq: ['C4'], label: '彈低音 Do (C)！', say: '彈低音嘅 Do！', hint: true },
-        { type: 'high',  seq: ['C5'], label: '彈高音 Do (C5)！', say: '彈最右邊，高音嘅 Do！', hint: true },
-        { type: 'note',  seq: ['D4'], label: '彈 Re (D)！', say: '聽清楚，彈 Re！', hint: true },
-        { type: 'note',  seq: ['E4'], label: '彈 Mi (E)！', say: '聽清楚，彈 Mi！', hint: true },
-        { type: 'pair',  seq: ['C4', 'D4'], label: '連彈 Do → Re！', say: '跟住彈，Do，Re！', hint: true }
+        { type: 'findC', seq: ['C4'], label: '搵 2 粒黑鍵隔籬嘅 Do (C)！', say: '搵兩粒黑鍵隔籬嘅 C 音，彈一下！', hint: true, hiBlack2: true },
+        { type: 'low',   seq: ['C4'], label: '彈低音 Do (C)！', say: '彈左邊低音嘅 C！', hint: true },
+        { type: 'high',  seq: ['C5'], label: '彈高音 Do (C5)！', say: '彈最右邊，高音嘅 C！', hint: true },
+        { type: 'note',  seq: ['D4'], label: '彈 Re (D)！', say: '聽清楚，彈 D 音！', hint: true },
+        { type: 'note',  seq: ['E4'], label: '彈 Mi (E)！', say: '聽清楚，彈 E 音！', hint: true },
+        { type: 'pair',  seq: ['C4', 'D4'], label: '連彈 Do (C) → Re (D)！', say: '聽清楚，跟住連彈兩個音！', hint: true }
       ];
       return pool[idx % pool.length];
     }
     if (lv === 'lv2') {
       const pool = [
-        { type: 'mel', seq: ['C4', 'D4', 'E4'], label: 'Do → Re → Mi', say: '聽清楚跟住彈！Do Re Mi！', hint: idx === 0 },
-        { type: 'mel', seq: ['E4', 'D4', 'C4'], label: 'Mi → Re → Do', say: '倒轉彈！Mi Re Do！', hint: false },
-        { type: 'mel', seq: ['C4', 'E4', 'G4'], label: 'Do → Mi → Sol', say: '跳住彈！Do Mi Sol！', hint: false },
-        { type: 'mel', seq: ['F4', 'G4'],       label: 'Fa → Sol', say: '彈 Fa，再彈 Sol！', hint: false },
-        { type: 'mel', seq: ['G4', 'E4', 'C4'], label: 'Sol → Mi → Do', say: 'Sol Mi Do！', hint: false }
+        { type: 'mel', seq: ['C4', 'D4', 'E4'], label: 'Do → Re → Mi (C D E)', say: '聽清楚，跟住彈呢三個音！', hint: idx === 0 },
+        { type: 'mel', seq: ['E4', 'D4', 'C4'], label: 'Mi → Re → Do (E D C)', say: '倒轉彈呢三個音，聽清楚！', hint: false },
+        { type: 'mel', seq: ['C4', 'E4', 'G4'], label: 'Do → Mi → Sol (C E G)', say: '跳住彈三個音，聽清楚！', hint: false },
+        { type: 'mel', seq: ['F4', 'G4'],       label: 'Fa → Sol (F G)', say: '彈 F 音，再彈 G 音！', hint: false },
+        { type: 'mel', seq: ['G4', 'E4', 'C4'], label: 'Sol → Mi → Do (G E C)', say: '由高去低彈三個音，聽清楚！', hint: false }
       ];
       return pick(pool);
     }
     // lv3: 3-4 粒音小旋律
     const pool = [
-      { type: 'mel', seq: ['C4', 'C4', 'G4', 'G4'], label: '小星星：Do Do Sol Sol', say: '小星星！Do Do Sol Sol！', hint: false },
-      { type: 'mel', seq: ['E4', 'D4', 'C4', 'D4'], label: '瑪莉羊：Mi Re Do Re', say: '跟住彈，Mi Re Do Re！', hint: false },
-      { type: 'mel', seq: ['C4', 'E4', 'G4', 'C5'], label: '金幣跳：Do Mi Sol 高Do', say: '金幣大跳躍！Do Mi Sol 高音 Do！', hint: false },
-      { type: 'mel', seq: ['G4', 'F4', 'E4', 'D4'], label: '落樓梯：Sol Fa Mi Re', say: '落樓梯，Sol Fa Mi Re！', hint: false },
-      { type: 'mel', seq: ['C4', 'D4', 'E4', 'F4'], label: '上樓梯：Do Re Mi Fa', say: '上樓梯，Do Re Mi Fa！', hint: false }
+      { type: 'mel', seq: ['C4', 'C4', 'G4', 'G4'], label: '小星星：C C G G', say: '小星星！聽清楚跟住彈！', hint: false },
+      { type: 'mel', seq: ['E4', 'D4', 'C4', 'D4'], label: '瑪莉羊：E D C D', say: '瑪莉有隻小綿羊！聽清楚跟住彈！', hint: false },
+      { type: 'mel', seq: ['C4', 'E4', 'G4', 'C5'], label: '金幣跳：C E G 高C', say: '金幣大跳躍！聽清楚跟住彈！', hint: false },
+      { type: 'mel', seq: ['G4', 'F4', 'E4', 'D4'], label: '落樓梯：G F E D', say: '落樓梯！聽清楚跟住彈！', hint: false },
+      { type: 'mel', seq: ['C4', 'D4', 'E4', 'F4'], label: '上樓梯：C D E F', say: '上樓梯！聽清楚跟住彈！', hint: false }
     ];
     return pick(pool);
   }

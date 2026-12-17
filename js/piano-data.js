@@ -2,14 +2,14 @@
 (function (root) {
   // 標準 C4–C5 白鍵（彩虹音符配色，貼近幼兒音樂教具）
   const NOTES = [
-    { id: 'C4', pc: 0, sol: 'Do',  ltr: 'C', freq: 261.63, color: '#ef4444', dark: '#b91c1c', say: 'Do' },
-    { id: 'D4', pc: 2, sol: 'Re',  ltr: 'D', freq: 293.66, color: '#f97316', dark: '#c2410c', say: 'Re' },
-    { id: 'E4', pc: 4, sol: 'Mi',  ltr: 'E', freq: 329.63, color: '#eab308', dark: '#a16207', say: 'Mi' },
-    { id: 'F4', pc: 5, sol: 'Fa',  ltr: 'F', freq: 349.23, color: '#22c55e', dark: '#15803d', say: 'Fa' },
-    { id: 'G4', pc: 7, sol: 'Sol', ltr: 'G', freq: 392.00, color: '#06b6d4', dark: '#0e7490', say: 'Sol' },
-    { id: 'A4', pc: 9, sol: 'La',  ltr: 'A', freq: 440.00, color: '#3b82f6', dark: '#1d4ed8', say: 'La' },
-    { id: 'B4', pc: 11, sol: 'Si', ltr: 'B', freq: 493.88, color: '#a855f7', dark: '#7e22ce', say: 'Si' },
-    { id: 'C5', pc: 0, sol: '高Do', ltr: 'C5', freq: 523.25, color: '#f43f5e', dark: '#be123c', say: '高音 Do' }
+    { id: 'C4', pc: 0, sol: 'Do',  ltr: 'C', freq: 261.63, color: '#ef4444', dark: '#b91c1c', say: 'C 音' },
+    { id: 'D4', pc: 2, sol: 'Re',  ltr: 'D', freq: 293.66, color: '#f97316', dark: '#c2410c', say: 'D 音' },
+    { id: 'E4', pc: 4, sol: 'Mi',  ltr: 'E', freq: 329.63, color: '#eab308', dark: '#a16207', say: 'E 音' },
+    { id: 'F4', pc: 5, sol: 'Fa',  ltr: 'F', freq: 349.23, color: '#22c55e', dark: '#15803d', say: 'F 音' },
+    { id: 'G4', pc: 7, sol: 'Sol', ltr: 'G', freq: 392.00, color: '#06b6d4', dark: '#0e7490', say: 'G 音' },
+    { id: 'A4', pc: 9, sol: 'La',  ltr: 'A', freq: 440.00, color: '#3b82f6', dark: '#1d4ed8', say: 'A 音' },
+    { id: 'B4', pc: 11, sol: 'Si', ltr: 'B', freq: 493.88, color: '#a855f7', dark: '#7e22ce', say: 'B 音' },
+    { id: 'C5', pc: 0, sol: '高Do', ltr: 'C5', freq: 523.25, color: '#f43f5e', dark: '#be123c', say: '高音 C' }
   ];
 
   // 黑鍵位置（以白鍵 index 0..7 計算，2 粒黑鍵 + 3 粒黑鍵，方便初學者認位）
