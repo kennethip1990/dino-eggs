@@ -37,40 +37,40 @@
 
   const MOVES = [
     // Classic
-    { id: 'shroom',    world: 'classic', name: '超級大蘑菇', icon: '🍄', cost: 0,  color: '#ef4444', fx: 'giant' },
-    { id: 'fire',      world: 'classic', name: '火球花',     icon: '🔥', cost: 6,  color: '#f97316', fx: 'fireball' },
-    { id: 'ice',       world: 'classic', name: '冰凍花',     icon: '❄️', cost: 10, color: '#38bdf8', fx: 'ice' },
-    { id: 'star',      world: 'classic', name: '彩虹無敵星', icon: '⭐', cost: 12, color: '#facc15', fx: 'star' },
-    { id: 'mega',      world: 'classic', name: '黃金皇冠星', icon: '👑', cost: 14, color: '#fbbf24', fx: 'mega', gold: true },
+    { id: 'shroom',    world: 'classic', name: '超級大蘑菇', en: 'Super Mushroom',  icon: '🍄', cost: 0,  color: '#ef4444', fx: 'giant' },
+    { id: 'fire',      world: 'classic', name: '火球花',     en: 'Fire Flower',     icon: '🔥', cost: 6,  color: '#f97316', fx: 'fireball' },
+    { id: 'ice',       world: 'classic', name: '冰凍花',     en: 'Ice Flower',      icon: '❄️', cost: 10, color: '#38bdf8', fx: 'ice' },
+    { id: 'star',      world: 'classic', name: '彩虹無敵星', en: 'Rainbow Star',    icon: '⭐', cost: 12, color: '#facc15', fx: 'star' },
+    { id: 'mega',      world: 'classic', name: '黃金皇冠星', en: 'Golden Crown',    icon: '👑', cost: 14, color: '#fbbf24', fx: 'mega', gold: true },
     // Animal
-    { id: 'tanooki',   world: 'animal',  name: '飛天尾巴',   icon: '🦝', cost: 0,  color: '#b45309', fx: 'spin' },
-    { id: 'frog',      world: 'animal',  name: '青蛙彈跳裝', icon: '🐸', cost: 8,  color: '#22c55e', fx: 'splash' },
-    { id: 'dino',      world: 'animal',  name: '恐龍拍檔',   icon: '🦖', cost: 10, color: '#16a34a', fx: 'dino' },
-    { id: 'cat',       world: 'animal',  name: '貓貓神爪',   icon: '🐱', cost: 12, color: '#f59e0b', fx: 'claw' },
-    { id: 'bee',       world: 'animal',  name: '蜜蜂飛飛',   icon: '🐝', cost: 14, color: '#eab308', fx: 'notes' },
+    { id: 'tanooki',   world: 'animal',  name: '飛天尾巴',   en: 'Flying Tail',     icon: '🦝', cost: 0,  color: '#b45309', fx: 'spin' },
+    { id: 'frog',      world: 'animal',  name: '青蛙彈跳裝', en: 'Frog Suit',       icon: '🐸', cost: 8,  color: '#22c55e', fx: 'splash' },
+    { id: 'dino',      world: 'animal',  name: '恐龍拍檔',   en: 'Dino Buddy',      icon: '🦖', cost: 10, color: '#16a34a', fx: 'dino' },
+    { id: 'cat',       world: 'animal',  name: '貓貓神爪',   en: 'Cat Claws',       icon: '🐱', cost: 12, color: '#f59e0b', fx: 'claw' },
+    { id: 'bee',       world: 'animal',  name: '蜜蜂飛飛',   en: 'Honey Bee',       icon: '🐝', cost: 14, color: '#eab308', fx: 'notes' },
     // Gadget
-    { id: 'shell',     world: 'gadget',  name: '旋轉龜殼',   icon: '🐢', cost: 0,  color: '#10b981', fx: 'shell' },
-    { id: 'hammer',    world: 'gadget',  name: '巨型鐵鎚',   icon: '🔨', cost: 8,  color: '#6366f1', fx: 'hammer' },
-    { id: 'boomerang', world: 'gadget',  name: '迴旋鏢',     icon: '🪃', cost: 10, color: '#0ea5e9', fx: 'boom' },
-    { id: 'cloud',     world: 'gadget',  name: '閃電筋斗雲', icon: '☁️', cost: 12, color: '#a855f7', fx: 'bolt' },
-    { id: 'cannon',    world: 'gadget',  name: '音符大炮',   icon: '🎵', cost: 14, color: '#ec4899', fx: 'cannon', gold: true }
+    { id: 'shell',     world: 'gadget',  name: '旋轉龜殼',   en: 'Spinning Shell',  icon: '🐢', cost: 0,  color: '#10b981', fx: 'shell' },
+    { id: 'hammer',    world: 'gadget',  name: '巨型鐵鎚',   en: 'Mega Hammer',     icon: '🔨', cost: 8,  color: '#6366f1', fx: 'hammer' },
+    { id: 'boomerang', world: 'gadget',  name: '迴旋鏢',     en: 'Boomerang',       icon: '🪃', cost: 10, color: '#0ea5e9', fx: 'boom' },
+    { id: 'cloud',     world: 'gadget',  name: '閃電筋斗雲', en: 'Thunder Cloud',   icon: '☁️', cost: 12, color: '#a855f7', fx: 'bolt' },
+    { id: 'cannon',    world: 'gadget',  name: '音符大炮',   en: 'Music Cannon',    icon: '🎵', cost: 14, color: '#ec4899', fx: 'cannon', gold: true }
   ];
 
   // 12 隻原創蘑菇王國風怪獸（5 隻普通 + 7 隻互動反擊怪；打贏 3 次變好朋友！）
   const FOES = [
-    { id: 'goom',     name: '栗子仔',     color: '#a16207', accent: '#fde68a', beh: null,     tip: '行路搖下搖下' },
-    { id: 'beetle',   name: '鐵甲甲蟲',   color: '#1d4ed8', accent: '#93c5fd', beh: null,     tip: '硬硬藍色龜殼' },
-    { id: 'shy',      name: '面具小兵',   color: '#dc2626', accent: '#ffffff', beh: null,     tip: '戴住白色面具跳跳下' },
-    { id: 'spiny',    name: '刺刺龜',     color: '#b91c1c', accent: '#fef08a', beh: null,     tip: '背脊有尖刺' },
-    { id: 'mole',     name: '黑超鼴鼠',   color: '#78350f', accent: '#fbbf24', beh: null,     tip: '戴住太陽眼鏡彈出嚟' },
+    { id: 'goom',     name: '栗子仔',     en: 'Little Chestnut', color: '#a16207', accent: '#fde68a', beh: null,     tip: '行路搖下搖下',               enTip: 'Waddles along!' },
+    { id: 'beetle',   name: '鐵甲甲蟲',   en: 'Blue Beetle',     color: '#1d4ed8', accent: '#93c5fd', beh: null,     tip: '硬硬藍色龜殼',               enTip: 'Shiny blue shell!' },
+    { id: 'shy',      name: '面具小兵',   en: 'Mask Kid',        color: '#dc2626', accent: '#ffffff', beh: null,     tip: '戴住白色面具跳跳下',         enTip: 'Bounces in a white mask!' },
+    { id: 'spiny',    name: '刺刺龜',     en: 'Spiny Shell',     color: '#b91c1c', accent: '#fef08a', beh: null,     tip: '背脊有尖刺',                 enTip: 'Watch out for the spikes!' },
+    { id: 'mole',     name: '黑超鼴鼠',   en: 'Cool Mole',       color: '#78350f', accent: '#fbbf24', beh: null,     tip: '戴住太陽眼鏡彈出嚟',         enTip: 'Pops up in sunglasses!' },
     // 互動反擊怪（Ultraman v28 精華移植！）
-    { id: 'koopa',    name: '彈彈龜',     color: '#16a34a', accent: '#fde047', beh: 'bounce', tip: '縮入龜殼周圍彈，篤中三下就停' },
-    { id: 'plant',    name: '水管食人花', color: '#e11d48', accent: '#22c55e', beh: 'pipes',  tip: '由三條綠水管彈出嚟，篤佢三下' },
-    { id: 'squid',    name: '噴墨魷魚',   color: '#f8fafc', accent: '#334155', beh: 'ink',    tip: '會噴墨遮住畫面，用手指抹乾淨' },
-    { id: 'cloudfoe', name: '冰冰雲',     color: '#38bdf8', accent: '#e0f2fe', beh: 'frost',  tip: '會凍住問號磚，篤五下打爛塊冰' },
-    { id: 'boo',      name: '怕醜鬼',     color: '#e2e8f0', accent: '#94a3b8', beh: 'fog',    tip: '躲喺白霧入面，抹走迷霧搵佢' },
-    { id: 'bomb',     name: '滴答彈',     color: '#1e293b', accent: '#f97316', beh: 'sparks', tip: '噴出彩色火花波波，篤爆晒佢' },
-    { id: 'magi',     name: '魔法龜',     color: '#7c3aed', accent: '#fde047', beh: 'clone',  tip: '會變身三個分身，搵出真身或者再出招' }
+    { id: 'koopa',    name: '彈彈龜',     en: 'Bouncy Turtle',   color: '#16a34a', accent: '#fde047', beh: 'bounce', tip: '縮入龜殼周圍彈，篤中三下就停', enTip: 'Tap three times to stop it!' },
+    { id: 'plant',    name: '水管食人花', en: 'Pipe Plant',      color: '#e11d48', accent: '#22c55e', beh: 'pipes',  tip: '由三條綠水管彈出嚟，篤佢三下', enTip: 'Pops out of the green pipes!' },
+    { id: 'squid',    name: '噴墨魷魚',   en: 'Inky Squid',      color: '#f8fafc', accent: '#334155', beh: 'ink',    tip: '會噴墨遮住畫面，用手指抹乾淨', enTip: 'Splashes ink! Wipe it clean!' },
+    { id: 'cloudfoe', name: '冰冰雲',     en: 'Frost Cloud',     color: '#38bdf8', accent: '#e0f2fe', beh: 'frost',  tip: '會凍住問號磚，篤五下打爛塊冰', enTip: 'Tap five times to break the ice!' },
+    { id: 'boo',      name: '怕醜鬼',     en: 'Shy Ghost',       color: '#e2e8f0', accent: '#94a3b8', beh: 'fog',    tip: '躲喺白霧入面，抹走迷霧搵佢',   enTip: 'Hides in the mist!' },
+    { id: 'bomb',     name: '滴答彈',     en: 'Tick-Tock Bomb',  color: '#1e293b', accent: '#f97316', beh: 'sparks', tip: '噴出彩色火花波波，篤爆晒佢',   enTip: 'Pop all the sparks!' },
+    { id: 'magi',     name: '魔法龜',     en: 'Magic Turtle',    color: '#7c3aed', accent: '#fde047', beh: 'clone',  tip: '會變身三個分身，搵出真身或者再出招', enTip: 'Makes three magic clones!' }
   ];
 
   // 關卡背景主題（每局 5 關自動輪換）

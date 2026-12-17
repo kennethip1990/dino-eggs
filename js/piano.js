@@ -118,17 +118,19 @@
     }
   }
 
-  let yueVoice = null;
-  function pickYueVoice() {
+  let enVoice = null;
+  function pickEnVoice() {
     if (!('speechSynthesis' in window)) return;
     const list = speechSynthesis.getVoices() || [];
     const norm = (s) => (s || '').toLowerCase().replace(/_/g, '-');
-    yueVoice = list.find((v) => ['zh-hk', 'yue-hk', 'yue', 'zh-yue'].some((c) => norm(v.lang).startsWith(c)))
-      || list.find((v) => /cantonese|粵|廣東/i.test(v.name)) || null;
+    enVoice = list.find((v) => norm(v.lang).startsWith('en-gb') && v.localService)
+      || list.find((v) => norm(v.lang).startsWith('en-gb'))
+      || list.find((v) => norm(v.lang).startsWith('en-us'))
+      || list.find((v) => norm(v.lang).startsWith('en')) || null;
   }
   if ('speechSynthesis' in window) {
-    pickYueVoice();
-    speechSynthesis.addEventListener && speechSynthesis.addEventListener('voiceschanged', pickYueVoice);
+    pickEnVoice();
+    speechSynthesis.addEventListener && speechSynthesis.addEventListener('voiceschanged', pickEnVoice);
   }
 
   function say(text) {
@@ -136,16 +138,16 @@
       if (!text || !('speechSynthesis' in window)) return resolve();
       try { speechSynthesis.cancel(); } catch (e) {}
       const u = new SpeechSynthesisUtterance(text);
-      u.lang = 'zh-HK';
-      if (yueVoice) u.voice = yueVoice;
+      u.lang = 'en-GB';
+      if (enVoice) u.voice = enVoice;
       u.rate = 0.92;
       u.pitch = 1.1;
       let done = false;
       const fin = () => { if (done) return; done = true; clearTimeout(wd); resolve(); };
       u.onend = fin;
       u.onerror = fin;
-      const wd = setTimeout(fin, Math.min(1200 + text.length * 260, 4200));
-      synthMuteUntil = performance.now() + Math.min(1200 + text.length * 200, 3200);
+      const wd = setTimeout(fin, Math.min(1200 + text.length * 110, 4200));
+      synthMuteUntil = performance.now() + Math.min(1200 + text.length * 95, 3200);
       try { speechSynthesis.speak(u); } catch (e) { fin(); }
     });
   }
@@ -426,36 +428,36 @@
 
   function setScreen(name) { document.body.dataset.screen = name; }
 
-  // 產生每關鋼琴任務（針對初學 1 個月 → 漸進；語音用 C/D/E 音名 + 鋼琴示範音，避免粵語 TTS 將 Do/Re 讀成英文）
+  // 產生每關鋼琴任務（英文語音 + 鋼琴示範音，發音最清晰穩定）
   function makeTask(lv, idx) {
     if (lv === 'lv1') {
       const pool = [
-        { type: 'findC', seq: ['C4'], label: '搵 2 粒黑鍵隔籬嘅 Do (C)！', say: '搵兩粒黑鍵隔籬嘅 C 音，彈一下！', hint: true, hiBlack2: true },
-        { type: 'low',   seq: ['C4'], label: '彈低音 Do (C)！', say: '彈左邊低音嘅 C！', hint: true },
-        { type: 'high',  seq: ['C5'], label: '彈高音 Do (C5)！', say: '彈最右邊，高音嘅 C！', hint: true },
-        { type: 'note',  seq: ['D4'], label: '彈 Re (D)！', say: '聽清楚，彈 D 音！', hint: true },
-        { type: 'note',  seq: ['E4'], label: '彈 Mi (E)！', say: '聽清楚，彈 E 音！', hint: true },
-        { type: 'pair',  seq: ['C4', 'D4'], label: '連彈 Do (C) → Re (D)！', say: '聽清楚，跟住連彈兩個音！', hint: true }
+        { type: 'findC', seq: ['C4'], label: '搵 2 粒黑鍵隔籬嘅 Do (C)！', say: 'Find C, right next to the two black keys!', hint: true, hiBlack2: true },
+        { type: 'low',   seq: ['C4'], label: '彈低音 Do (C)！', say: 'Play low C on the left!', hint: true },
+        { type: 'high',  seq: ['C5'], label: '彈高音 Do (C5)！', say: 'Play high C on the right!', hint: true },
+        { type: 'note',  seq: ['D4'], label: '彈 Re (D)！', say: 'Listen, and play D!', hint: true },
+        { type: 'note',  seq: ['E4'], label: '彈 Mi (E)！', say: 'Listen, and play E!', hint: true },
+        { type: 'pair',  seq: ['C4', 'D4'], label: '連彈 Do (C) → Re (D)！', say: 'Listen, and play C, then D!', hint: true }
       ];
       return pool[idx % pool.length];
     }
     if (lv === 'lv2') {
       const pool = [
-        { type: 'mel', seq: ['C4', 'D4', 'E4'], label: 'Do → Re → Mi (C D E)', say: '聽清楚，跟住彈呢三個音！', hint: idx === 0 },
-        { type: 'mel', seq: ['E4', 'D4', 'C4'], label: 'Mi → Re → Do (E D C)', say: '倒轉彈呢三個音，聽清楚！', hint: false },
-        { type: 'mel', seq: ['C4', 'E4', 'G4'], label: 'Do → Mi → Sol (C E G)', say: '跳住彈三個音，聽清楚！', hint: false },
-        { type: 'mel', seq: ['F4', 'G4'],       label: 'Fa → Sol (F G)', say: '彈 F 音，再彈 G 音！', hint: false },
-        { type: 'mel', seq: ['G4', 'E4', 'C4'], label: 'Sol → Mi → Do (G E C)', say: '由高去低彈三個音，聽清楚！', hint: false }
+        { type: 'mel', seq: ['C4', 'D4', 'E4'], label: 'Do → Re → Mi (C D E)', say: 'Listen closely, and play three notes!', hint: idx === 0 },
+        { type: 'mel', seq: ['E4', 'D4', 'C4'], label: 'Mi → Re → Do (E D C)', say: 'Play three notes going down!', hint: false },
+        { type: 'mel', seq: ['C4', 'E4', 'G4'], label: 'Do → Mi → Sol (C E G)', say: 'Jump up three notes! Listen!', hint: false },
+        { type: 'mel', seq: ['F4', 'G4'],       label: 'Fa → Sol (F G)', say: 'Play F, then G!', hint: false },
+        { type: 'mel', seq: ['G4', 'E4', 'C4'], label: 'Sol → Mi → Do (G E C)', say: 'Jump down three notes! Listen!', hint: false }
       ];
       return pick(pool);
     }
     // lv3: 3-4 粒音小旋律
     const pool = [
-      { type: 'mel', seq: ['C4', 'C4', 'G4', 'G4'], label: '小星星：C C G G', say: '小星星！聽清楚跟住彈！', hint: false },
-      { type: 'mel', seq: ['E4', 'D4', 'C4', 'D4'], label: '瑪莉羊：E D C D', say: '瑪莉有隻小綿羊！聽清楚跟住彈！', hint: false },
-      { type: 'mel', seq: ['C4', 'E4', 'G4', 'C5'], label: '金幣跳：C E G 高C', say: '金幣大跳躍！聽清楚跟住彈！', hint: false },
-      { type: 'mel', seq: ['G4', 'F4', 'E4', 'D4'], label: '落樓梯：G F E D', say: '落樓梯！聽清楚跟住彈！', hint: false },
-      { type: 'mel', seq: ['C4', 'D4', 'E4', 'F4'], label: '上樓梯：C D E F', say: '上樓梯！聽清楚跟住彈！', hint: false }
+      { type: 'mel', seq: ['C4', 'C4', 'G4', 'G4'], label: '小星星：C C G G', say: 'Twinkle Star! Listen and play!', hint: false },
+      { type: 'mel', seq: ['E4', 'D4', 'C4', 'D4'], label: '瑪莉羊：E D C D', say: 'Little Lamb! Listen and play!', hint: false },
+      { type: 'mel', seq: ['C4', 'E4', 'G4', 'C5'], label: '金幣跳：C E G 高C', say: 'Coin Jump! Listen and play!', hint: false },
+      { type: 'mel', seq: ['G4', 'F4', 'E4', 'D4'], label: '落樓梯：G F E D', say: 'Walk down the stairs! Listen!', hint: false },
+      { type: 'mel', seq: ['C4', 'D4', 'E4', 'F4'], label: '上樓梯：C D E F', say: 'Walk up the stairs! Listen!', hint: false }
     ];
     return pick(pool);
   }
@@ -582,7 +584,7 @@
       if (phase === 'ask' && curTask) {
         highlightKeys([curTask.seq[taskPos]], !!curTask.hiBlack2);
         demoTask();
-        say('睇住發光嗰粒鍵，彈一下！');
+        say('Tap the glowing key!');
       }
     }, 18000);
   }
@@ -608,7 +610,7 @@
     $('pn-prompt-txt').textContent = curTask.label;
     highlightKeys(curTask.hint ? [curTask.seq[0]] : [], !!curTask.hiBlack2);
 
-    await say(curFoe.name + '出現！' + curTask.say);
+    await say(curFoe.en + ' is here! ' + curTask.say);
     await demoTask();
     phase = 'ask';
     armIdleAssist();
@@ -684,7 +686,7 @@
 
     $('pn-prompt').hidden = true;
     showMovePicker(earned === 3);
-    say('頂爆問號磚！揀一個道具出招！');
+    say('Awesome! Pick a power-up!');
   }
 
   function showMovePicker(isPerfect) {
@@ -721,7 +723,7 @@
     // 換上變身造型 + 播特效
     heroG.innerHTML = heroSVG(move.id);
     playSfx('power');
-    say(move.name + '！');
+    say(move.en + '!');
     await playMoveFX(move);
 
     // 檢查怪獸有冇互動反擊（黃金招式一招必勝！）
@@ -802,7 +804,7 @@
         clearInterval(mover);
         box.hidden = true;
         playSfx('coin');
-        await say('好叻！再出招！');
+        await say('Great job! Attack again!');
         resolve();
       };
       // 45 秒自動幫手，永遠唔會卡死
@@ -812,7 +814,7 @@
       if (foe.beh === 'ink' || foe.beh === 'fog') {
         const isInk = foe.beh === 'ink';
         msg.textContent = isInk ? '🐙 噴墨呀！用手指抹乾淨！' : '👻 怕醜鬼躲喺霧度！抹走啲霧！';
-        say(isInk ? '噴墨魷魚噴墨呀！用手指抹乾淨！' : '怕醜鬼躲喺白霧入面，抹走啲霧搵佢！');
+        say(isInk ? 'Oh no, ink! Wipe it clean!' : 'Shy Ghost is hiding! Wipe away the mist!');
         let left = 7;
         for (let i = 0; i < 7; i++) {
           const b = el('div', isInk ? 'pn-ink-blob' : 'pn-fog-blob');
@@ -836,7 +838,7 @@
       if (foe.beh === 'frost') {
         let hp = 5;
         msg.textContent = '❄️ 冰塊凍住咗！篤 5 下打爛佢！';
-        say('冰冰雲凍住咗！快啲篤五下打爛塊冰！');
+        say('Frozen! Tap five times to break the ice!');
         const ice = el('button', 'pn-tap-target', '🧊');
         ice.style.width = ice.style.height = '130px';
         ice.style.left = '50%';
@@ -855,7 +857,7 @@
       if (foe.beh === 'sparks') {
         let left = 6;
         msg.textContent = '💣 篤爆晒 6 粒火花波波！';
-        say('滴答彈噴咗六粒火花波波！快啲篤爆晒佢！');
+        say('Pop all six sparks!');
         for (let i = 0; i < 6; i++) {
           const sp = el('button', 'pn-tap-target', '💥');
           sp.style.width = sp.style.height = '76px';
@@ -876,7 +878,7 @@
         let left = 3;
         const isPipes = foe.beh === 'pipes';
         msg.textContent = isPipes ? '🌿 食人花伸頭！篤中 3 次！' : '🐢 彈彈龜周圍彈！篤中 3 次！';
-        say(isPipes ? '水管食人花彈出嚟呀！篤中佢三次！' : '彈彈龜周圍彈！快啲篤中佢三次！');
+        say(isPipes ? 'Tap the Pipe Plant three times!' : 'Catch the Bouncy Turtle three times!');
         const tgt = el('button', 'pn-tap-target', isPipes ? '🌿' : '🐢');
         tgt.style.width = tgt.style.height = '96px';
         tgt.style.background = isPipes ? '#e11d48' : '#22c55e';
@@ -900,7 +902,7 @@
 
       // clone（魔法龜變 3 隻）
       msg.textContent = '🧙 魔法龜變咗 3 隻！篤發光嗰隻真身！';
-      say('魔法龜變咗三隻分身！搵出發光嗰隻篤佢！');
+      say('Three clones! Tap the glowing one!');
       const realIdx = Math.floor(Math.random() * 3);
       [25, 50, 75].forEach((x, i) => {
         const c = el('button', 'pn-tap-target', '🧙');
@@ -961,7 +963,7 @@
       fxLayer.appendChild(fw);
       await sleep(160);
     }
-    await say('拉起旗桿！過關啦！你今次拎到 ' + runStars + ' 粒音符星！');
+    await say('Flagpole! You cleared the stage! You earned ' + runStars + ' music stars!');
 
     st.runs++;
     if (st.inputMode === 'mic') st.micRuns++;
@@ -987,8 +989,8 @@
         const c = el('button', 'pn-card' + (has ? '' : ' locked'));
         c.innerHTML = `<span class="big-ic">${has ? m.icon : '❓'}</span><span>${has ? m.name : '未解鎖'}</span><span class="sub">${has ? 'Lv' + moveLv(m.id) : '儲 ' + m.cost + ' 🎵'}</span>`;
         c.addEventListener('click', () => {
-          if (has) { playSfx('power'); say(m.name + '！'); }
-          else { playSfx('bump'); say('彈多啲琴儲音符星，就會解鎖呢個道具！'); }
+          if (has) { playSfx('power'); say(m.en + '!'); }
+          else { playSfx('bump'); say('Play more piano to unlock this power-up!'); }
         });
         grid.appendChild(c);
       });
@@ -1001,8 +1003,8 @@
         const c = el('button', 'pn-card' + (w === 0 ? ' locked' : '') + (friend ? ' friend' : ''));
         c.innerHTML = `<svg width="64" height="58" viewBox="0 0 156 128">${foeSVG(f)}</svg><span>${w > 0 ? f.name : '？？？'}</span><span class="sub">${friend ? '💛 好朋友' : w > 0 ? `遇到 ${w}/3 次` : '仲未遇到'}</span>`;
         c.addEventListener('click', () => {
-          if (w > 0) { playSfx('pop'); say(f.name + '，' + f.tip + (friend ? '！佢係你嘅好朋友！' : '！')); }
-          else { playSfx('bump'); say('彈多啲琴，就會遇到呢隻怪獸！'); }
+          if (w > 0) { playSfx('pop'); say(f.en + '! ' + (friend ? 'Your best friend!' : f.enTip)); }
+          else { playSfx('bump'); say('Play more piano to meet this monster!'); }
         });
         grid.appendChild(c);
       });
